@@ -27,3 +27,6 @@ MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文
 
 ## 授權範圍：只涵蓋軟體
 創作主導者：宏達。NOMI 為電影製片品牌；本工具以 AI 協作完成。MIT 授權**只涵蓋本 repo 的原始碼**，**不涵蓋**任何 NOMI 電影、劇本、角色、美術、音樂、影像、聲音、品牌或其他創作，無論是否已公開。這些內容一律沒有包含在本 repo 中。第三方元件各自保留原授權，見 `THIRD_PARTY.md`。
+
+## 致謝
+感謝 [FFmpeg](https://ffmpeg.org/)、[Blender](https://www.blender.org/)、[NumPy](https://numpy.org/)、[SciPy](https://scipy.org/)、[SoundFile](https://github.com/bastibe/python-soundfile)、[llama.cpp](https://github.com/ggml-org/llama.cpp)、[Qwen3-VL](https://github.com/QwenLM/Qwen3-VL)、[Open Code Review](https://github.com/alibaba/open-code-review)、[PowerShell](https://github.com/PowerShell/PowerShell) 的原作者、維護者及貢獻者，也感謝 [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill) 分享逐鏡檢查方法，以及 Franz Xaver Gruber 於 1818 年創作的公有領域旋律〈平安夜〉。各項來源與授權見 [THIRD_PARTY.md](THIRD_PARTY.md)。NOMI 尊重並承認上述成果，絕不將上游貢獻冒稱為自身原創。
