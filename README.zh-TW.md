@@ -1,0 +1,29 @@
+# NOMI CPU 製片工具包（v0.1.0，Experimental 實驗性）
+
+[English](README.md)
+
+**創作主導者：宏達｜NOMI 製片品牌｜AI 協作。**
+MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文末）。目前尚無已公開的電影，所以不列任何電影連結。
+
+這些工具從真實 AI 短片製片中抽出，全部只用 CPU，可以和 GPU 生成同時執行而不佔用 GPU：
+
+| 工具 | 用途 |
+|---|---|
+| `audio/musicbox_synth.py` | 物理建模八音盒：梳齒模態、撥針、木盒共鳴、調速器顫動。另外輸出**發條鬆脫變速**（音高與速度一起下沉到停）、回魂加速、教堂鐘與上發條棘輪。不用取樣、不用模型；預設曲為公有領域的〈平安夜〉。 |
+| `fx/particle_fx.py` | Blender Cycles（**CPU**）程序化 RGBA 特效層，24 fps、960×544：飄雪旋升、金光旋渦、亮粉迸散、光環外擴。 |
+| `qa/clip_qa.sh` | 逐鏡驗貨：ffprobe 規格；**scdet 鏡內跳切偵測**（單鏡 clip 出現切點，多半是參考圖洩漏或跳切）；頭、中、尾三幀條帶。 |
+| `qa/vlm_frame.ps1`、`qa/vlm_sweep.sh` | 本機看圖，用官方 **Qwen3-VL-4B GGUF 加 llama.cpp 在 CPU 上執行**。判定參考設定稿、畫面文字或浮水印，可自行加入連戲提問。資料不離開本機。 |
+| `qa/ocr_review.sh` | 不在 git 裡的檔案也能做增量 **Open Code Review**。採 delegation 模式，不需要另一把 API 金鑰。 |
+
+## 實測環境（2026-12-23）
+| 工具 | 已驗證 | 未驗證 |
+|---|---|---|
+| musicbox_synth、particle_fx、clip_qa、make_sample_clips、ocr_review | Windows 11 加 Git Bash（bash 腳本）、Python 3.11、Blender 5.3 | Linux、macOS、WSL：純 bash／Python，應可移植，但**未實測** |
+| vlm_frame、vlm_sweep | Windows 11 加 Git Bash 加 PowerShell 7 | Linux、macOS、WSL：`vlm_sweep.sh` 依賴 `cygpath`，在其他環境會停止並提示 |
+
+- 本機看圖只測過 Qwen3-VL **4B**。
+- `ocr_review.sh` 只寫入新建或空的輸出資料夾。它會拒絕根目錄、磁碟根、`.`／`..`，以及包含輸入檔的資料夾，而且永不刪除任何檔案。
+- 快速開始指令與量測數據見英文版 README，指令完全相同。
+
+## 授權範圍：只涵蓋軟體
+創作主導者：宏達。NOMI 為電影製片品牌；本工具以 AI 協作完成。MIT 授權**只涵蓋本 repo 的原始碼**，**不涵蓋**任何 NOMI 電影、劇本、角色、美術、音樂、影像、聲音、品牌或其他創作，無論是否已公開。這些內容一律沒有包含在本 repo 中。第三方元件各自保留原授權，見 `THIRD_PARTY.md`。
