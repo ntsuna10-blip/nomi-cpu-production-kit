@@ -1,6 +1,10 @@
-# Third-party components (not bundled)
+# The tools we rely on / 我們用到的工具
 
-This kit ships only its own scripts. Nothing below is redistributed; install each from its official source and follow its license.
+Our scripts are small because the projects below do the hard work. Thank you to everyone who builds and looks after them.
+
+None of them are included in this repository. Please get each one from its official source and follow its own license.
+
+我們的腳本能這麼小，是因為真正困難的部分，下面這些專案已經做好了。謝謝每一位開發和維護的人。這個倉庫沒有附上這些工具，請從官方來源取得，並遵守各自的授權。
 
 | Used by | Component | License | Official source |
 |---|---|---|---|
@@ -17,4 +21,4 @@ This kit ships only its own scripts. Nothing below is redistributed; install eac
 | portable (suggested installer) | winget | MIT | https://github.com/microsoft/winget-cli |
 
 - The default melody in `musicbox_synth.py` is "Stille Nacht" by Franz Xaver Gruber (1818), which is in the public domain.
-- `clip_qa.sh` follows the "check the first, middle and last frame of every shot" practice described in ai-video-replica (hiwise/qm-muse-skill, MIT). No code was copied from it.
+- `clip_qa.sh` follows the "check the first, middle and last frame of every shot" practice that [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill) (ai-video-replica, MIT) kindly shared. No code was copied from it.

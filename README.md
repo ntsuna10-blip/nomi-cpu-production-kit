@@ -1,64 +1,68 @@
-# NOMI CPU Production Kit (v0.1.0, Experimental)
+# NOMI CPU Production Kit
 
-[繁體中文](README.zh-TW.md) | [ComfyUI resume practice](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
+[繁體中文](README.zh-TW.md) | [Technical notes](TECHNICAL.md) | [Picking up a ComfyUI job after a disconnect](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
 
-**Creative lead: Hongda (宏達) · NOMI film production brand · built with AI collaboration.**
-The MIT license covers this software only. NOMI films and their assets are **not** licensed under MIT (see the last section).
+When you make short films with AI, the graphics card is often busy with the next shot. There is still plenty to do while you wait: check the clips that just finished, make a bit of sound, prepare some snow or light to lay over the picture.
 
-> **Published film:** [The Last Star (YouTube Shorts)](https://youtube.com/shorts/8C7kJkRnIMw) · [Actual production notes, settings and lessons (繁體中文)](examples/last-star-production.md). Thank you to the creator and open-source communities.
+These are small tools we kept from making NOMI shorts. They run on the CPU and leave the graphics card alone. We hope they save you some repeated checking and redoing too.
 
-Small, CPU-only tools extracted from a real AI short-film production. They run beside a GPU render without touching the GPU:
+This is v0.1.0, an experimental release. Plenty is still untested, and we say so below.
 
-| Tool | What it does |
+## What it can help with
+
+| If this sounds familiar | Try this |
 |---|---|
-| `audio/musicbox_synth.py` | Physically-motivated music-box synth (comb-tine modes, pin click, wooden body, governor flutter). Also renders a **varispeed "unwind"** (pitch and tempo sink together to a stop), a **spin-up**, a church-style **bell** and a **wind-up key ratchet**. No samples and no models. Default tune: *Stille Nacht* (public domain). |
-| `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Comp-ready ProRes 4444 via ffmpeg. |
-| `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. |
-| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). Flags reference sheets and on-screen text or watermarks; add your own continuity question. Nothing leaves the machine. |
-| `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. |
-| `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
+| You have a pile of new clips and want to find the bad ones quickly | `qa/clip_qa.sh` lists the video specs, finds cuts that should not be there in a one-shot clip, and lines up the first, middle and last frames for you. |
+| You worry that a reference image, text or a watermark slipped into a shot | `qa/vlm_sweep.sh` looks through the frames on your own computer and flags the suspicious ones. Your images are not sent anywhere. |
+| You want a music box, or the sound of one winding down as the tune sinks with it | `audio/musicbox_synth.py` computes the sound directly, with no sample files. It also makes a bell and a wind-up key. |
+| You want drifting snow, golden light, glitter or a ring of light | `fx/particle_fx.py` uses Blender to render layers with a transparent background, ready to place over your footage. |
+| You changed scripts that are not in git and want your AI coding assistant to check them | `qa/ocr_review.sh` compares the old copy you kept with the new file, then gathers the differences and review rules for the assistant you already use. |
+| ComfyUI disconnected halfway and you are not sure whether to resend | [This note](COMFYUI-RESUME.md) shows how to check first, so you are less likely to render or pay twice. |
+| You are changing computers and worry about leaving scripts or workflows behind | [`portable/`](portable/README.md) packs those small files, tells you what the new PC is missing, then restores them. |
 
-## Quick start (tested on Windows 11 + Git Bash + PowerShell 7 only)
+## Try one first
+
+The clip check is the easiest place to start. With [FFmpeg](https://ffmpeg.org/) and Git Bash installed, run this in the repository folder:
+
 ```bash
-# music box (Python 3.10+, numpy scipy soundfile)
-python audio/musicbox_synth.py out_audio
-# particle pass (Blender 5.x)
-blender -b --factory-startup -t 8 --python fx/particle_fx.py -- out_fx snow_swirl 120
-ffmpeg -framerate 24 -i out_fx/snow_swirl_%04d.png -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le snow_swirl.mov
-# clip QA on rights-free samples
-bash examples/make_sample_clips.sh samples && bash qa/clip_qa.sh samples qa_out
-# local VLM - Windows only (Git Bash + pwsh 7 on PATH, llama.cpp CPU build, official Qwen3-VL-4B-Instruct Q4_K_M + mmproj Q8_0)
-export LLAMA_MTMD_CLI='C:\path\to\llama-mtmd-cli.exe' QWEN3VL_DIR='C:\path\to\Qwen3-VL-4B-Instruct-GGUF'
-bash qa/vlm_sweep.sh samples vlm_out 6
-# incremental code review (needs `ocr` on PATH, git >= 2.41); review_out must be NEW or EMPTY (never deleted or emptied)
-bash qa/ocr_review.sh review_out old/file.py=new/file.py
+bash examples/make_sample_clips.sh samples
+bash qa/clip_qa.sh samples qa_out
 ```
-When compositing a particle pass, overlay it with alpha and add a blurred copy as glow. Do not `blend=screen` a yuva stream directly; it shifts colours to magenta.
 
-## Tested environment (2026-12-23)
+The first line makes a few test clips. The second checks them and puts the results in `qa_out`. Once that makes sense, replace `samples` with your own folder of `.mp4` files. Commands, versions and measured speeds for the other tools are in the [technical notes](TECHNICAL.md).
 
-| Tool | Verified on | Not verified |
-|---|---|---|
-| musicbox_synth, particle_fx, clip_qa, make_sample_clips, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3 | Linux, macOS, WSL (plain bash/Python, likely portable but **untested**) |
-| vlm_frame, vlm_sweep | Windows 11 + Git Bash + PowerShell 7 | Linux, macOS, WSL (`vlm_sweep.sh` needs `cygpath` and stops elsewhere) |
+## Good to know before you use it
 
-- Windows 11, Ryzen 7 7700, 64 GB RAM, RTX 5070 12 GB. The GPU is not used by any tool here.
-- Git Bash 2.56, PowerShell 7, Python 3.11.18 (numpy 2.4.6, scipy 1.17.1, soundfile 0.14.0), FFmpeg n9.0.2, Blender 5.3, llama.cpp b13656 (CPU x64), open-code-review v1.15.1.
-- Measured:
-  - Qwen3-VL-4B Q4_K_M on CPU: about 11–14 s per frame, 5.4 GB peak RAM.
-  - Particle pass: about 0.8 s per frame on 8 threads.
-  - Music box: a few seconds per stem.
+- We have tested on one Windows 11 PC. Linux, macOS and WSL are untested, and the image-checking tool is Windows-only for now.
+- The image-checking AI makes mistakes, especially with small or distant things. Let it suggest which frames deserve a second look; the decision is yours.
+- The tools do not need a graphics card, but they do use CPU and memory. Local image checking peaked at about 5.4 GB of RAM in our test.
+- Please judge the synthesized sounds with your own ears.
+- The moving tool has not yet been deployed on a separate new PC.
+- This is an experimental project. We cannot promise regular maintenance or reply times.
 
-## Known limitations
-- **Experimental**, provided as is. No maintenance commitment.
-- VLM answers are screening hints, not a verdict. Small or distant subjects produce false flags; a human must review any FLAG. A model's text output is not "watching" the film.
-- No listening test is implied for the synthesized audio. Judge it by ear.
-- Without `-c 4096`, llama.cpp may size the KV cache to the model's training length and use 25–30 GB of RAM.
-- `vlm_frame.ps1` and `vlm_sweep.sh` are **Windows-only** as tested (PowerShell 7 `ProcessStartInfo.ArgumentList`, `cygpath`, Windows model paths). Only the Qwen3-VL **4B** size was tested.
-- `ocr_review.sh` only writes into a new or empty output directory and refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything.
+## A film we made
 
-## Scope of the license: software only
-Creative lead: Hongda (宏達). NOMI is the film production brand; these tools were built with AI collaboration. The MIT license covers **only the source code in this repository**. It does **not** cover any NOMI film, screenplay, character, artwork, music, footage, audio, brand or other creative work, published or unpublished. None of those are included here. Third-party components keep their own licenses (see `THIRD_PARTY.md`).
+[The Last Star](https://youtube.com/shorts/8C7kJkRnIMw) is a Christmas short. We also wrote down [how it was made](examples/last-star-production.md) (in Traditional Chinese): the tools, the clips we left out, and the recut we did after noticing that the story needed more time.
 
-## Acknowledgements
-We gratefully acknowledge the creators, maintainers and contributors of [FFmpeg](https://ffmpeg.org/), [Blender](https://www.blender.org/), [NumPy](https://numpy.org/), [SciPy](https://scipy.org/), [SoundFile](https://github.com/bastibe/python-soundfile), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL), [Open Code Review](https://github.com/alibaba/open-code-review), [PowerShell](https://github.com/PowerShell/PowerShell), and the shot-review approach shared in [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill). We also acknowledge Franz Xaver Gruber's 1818 composition *Stille Nacht*, used as the public-domain example melody. See [THIRD_PARTY.md](THIRD_PARTY.md) for the component sources and licenses. NOMI builds on these contributions and does not claim authorship of them.
+## How you may use it
+
+The code is under the MIT license. You may use, change and share it, including commercially, as long as you keep the license notice.
+
+The license covers the code only. NOMI films, screenplays, characters, artwork, music, footage, audio and brand, published or not, are **not** covered by MIT, and those assets are not in this repository. Other people's tools keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Thank you
+
+These small tools exist because many people spent years building things and chose to share them:
+
+- [FFmpeg](https://ffmpeg.org/), which we rely on to check and convert video.
+- [Blender](https://www.blender.org/), which renders the snow, golden light and glitter.
+- [NumPy](https://numpy.org/), [SciPy](https://scipy.org/) and [SoundFile](https://github.com/bastibe/python-soundfile), which let us build a music box in code.
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) and [Qwen3-VL](https://github.com/QwenLM/Qwen3-VL), which make it possible to check images locally without a graphics card.
+- [Open Code Review](https://github.com/alibaba/open-code-review), where the code-review rules and process come from.
+- [PowerShell](https://github.com/PowerShell/PowerShell), which runs our Windows scripts, and [ComfyUI](https://github.com/Comfy-Org/ComfyUI), whose queue and history make it possible to find a job again after a disconnect.
+- [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill), where we learned the good habit of looking at the first, middle and last frame of every shot.
+- Franz Xaver Gruber, who composed *Stille Nacht* in 1818. That public-domain melody is the music box's default tune.
+
+Thank you to every author, maintainer and contributor. That work is theirs. We only built a few small things we needed on top of it.
+
+Creative lead: Hongda (宏達) · NOMI, made in collaboration with AI.

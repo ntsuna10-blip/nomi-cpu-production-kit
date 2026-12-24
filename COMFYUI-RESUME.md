@@ -1,14 +1,14 @@
 # Recovering ComfyUI jobs after an interrupted client / ComfyUI 斷線續作
 
-Contribution: **林宏達 · NOMI**, with AI assistance. This is a sanitized, production-derived client-side technique, not a claim of a bug in ComfyUI or a server-side idempotency guarantee.
+[繁體中文](#繁體中文)
 
-We thank the [ComfyUI project and contributors](https://github.com/Comfy-Org/ComfyUI) for their native workflow execution, queue and history APIs. The [official server-route documentation](https://docs.comfy.org/development/comfyui-server/comms_routes) is the upstream reference. No upstream source, model, weights, film assets, private logs or credentials are distributed here. This note is shared under the repository's MIT license.
+Sometimes the connection drops right after you press "generate". You cannot tell whether ComfyUI received the job. Send it again and you may render the same shot twice, or pay twice if it uses a paid node.
 
-## Failure and practical fix
+This is what we do in our own production: write down what we are about to send, then check what really happened before sending anything again. It is a habit on the client side. It does not fix a bug in ComfyUI, and it cannot guarantee that a job never runs twice.
 
-A network or client interruption can occur after the server accepted a prompt but before the client received its response. Treating that error as “nothing submitted” and immediately posting again can duplicate a render (or incur another Partner Node charge).
+## How we do it
 
-A small client-side change that we used in production:
+For those writing their own client, these are the steps:
 
 1. Before POST, atomically persist an intent record with a client-generated prompt ID, the precise native workflow, hashes of its inputs and the expected output. Keep a single writer per intended output.
 2. At resume, first check the existing receipt and output. Then read the native queue before history; a running job may move from the former to the latter while you query. Look up the same prompt ID, or compare the exact intended native graph and input identity when appropriate. An in-flight job is not a new job.
@@ -25,14 +25,32 @@ curl -sS http://127.0.0.1:8188/history/PROMPT_ID
 
 Replace `PROMPT_ID` with the saved ID. These endpoints are observations, not proof that an absent job never ran. Do not use queue-clearing or interrupt endpoints to resolve an uncertain submission.
 
-## Evidence and limits
+## What we tested, and what we did not
 
 On Windows 11, the existing client passed 20 of 20 fault-injection cases using a stand-in server and terminated clients, without GPU work. A real ComfyUI submission was recovered under the same prompt ID after terminating the client, and two pre-existing media outputs were recovered with matching original hashes. The real submission preceded a later lock-cleanup change; the latter was covered by the stand-in tests only. We did **not** deliberately disconnect the physical network, establish a guarantee of server-side idempotency, or test every backend or version. This is delivery/recovery evidence, not artistic acceptance.
 
-## 繁體中文摘要
+## 繁體中文
 
-最容易重工的情況是 ComfyUI 已接單、回應尚未抵達，客戶端便斷線。直接重送可能重算或再次扣點。NOMI 的實際修法是先持久化原生圖、任務 ID 與輸入雜湊，恢復時依收據、原生佇列、歷史及既有成品對帳；仍在執行就等待、已完成就回收，付費請求結果不明不重送。單一輸出寫入者與原子寫入保護收據。
+有時候才按下生成，網路就斷了，根本不知道 ComfyUI 到底有沒有收到。這時直接重送，同一個鏡頭可能算兩次；如果用的是付費節點，還可能多扣一次點數。
 
-既有替身故障注入 20/20 通過；另有真實同 ID 回收及兩份成品雜湊相符的證據。後續鎖檔清理修正僅有替身測試涵蓋，未主動斷網重演，不誇大為所有情況均保證不重算。
+我們自己的做法很簡單：**送出前先記下來，斷線後先查清楚，再決定要不要重送。**
 
-感謝 ComfyUI 原作者、開發者及社群的原生 API 與工作流能力。歡迎依實際需求復用或改善本方法，無須為此建立額外管理系統。
+1. 送出前，先存好這次的任務 ID、完整工作流、輸入檔的雜湊值（檔案指紋），以及成品要放在哪裡。
+2. 重新連上後，先看有沒有紀錄和成品，再查 ComfyUI 的佇列，最後查歷史紀錄。
+3. 還在算，就等它；已經算完，就把成品收回來並檢查。
+4. 如果是付費工作，又查不出結果，就先停下來確認，不要自動重送。
+5. 收到成品後，存好紀錄，再做下一個。
+
+上面的英文段落有查詢指令和寫程式時要注意的細節。
+
+**測過什麼：** 我們用模擬伺服器做了 20 種中斷情況，20 種都正確處理；也在真的 ComfyUI 上，中斷客戶端後用同一個 ID 找回工作，另外找回兩份原本就算好的成品，檔案指紋都相符。
+
+**還沒測什麼：** 沒有真的拔網路線試過，也沒有測過每個版本和每種節點。後來有一處鎖定檔清理的修改，只在模擬環境測過。所以它能減少重算的機會，但不能保證永遠不會發生。
+
+## 致謝 / Thank you
+
+謝謝 [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 的原作者、開發者和社群。佇列、歷史紀錄和工作流這些功能本來就在 ComfyUI 裡，我們只是學著好好使用。想了解上面那些查詢接口，可以看[官方的伺服器路由文件](https://docs.comfy.org/development/comfyui-server/comms_routes)。如果這個方法對你有用，歡迎拿去改成適合自己的樣子。
+
+Thank you to the creators, developers and community of ComfyUI. The queue, history and workflow features were already there; we just learned to use them with care. The [official server-route documentation](https://docs.comfy.org/development/comfyui-server/comms_routes) is the reference for the endpoints above. No ComfyUI code, models or film assets are included. This note is shared under the repository's MIT license.
+
+林宏達｜NOMI，與 AI 協作完成 / made in collaboration with AI.
