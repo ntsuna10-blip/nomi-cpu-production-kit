@@ -1,6 +1,6 @@
 # NOMI CPU Production Kit (v0.1.0, Experimental)
 
-[繁體中文](README.zh-TW.md)
+[繁體中文](README.zh-TW.md) | [ComfyUI resume practice](COMFYUI-RESUME.md)
 
 **Creative lead: Hongda (宏達) · NOMI film production brand · built with AI collaboration.**
 The MIT license covers this software only. NOMI films and their assets are **not** licensed under MIT (see the last section). No public film link is listed because none has been published yet.

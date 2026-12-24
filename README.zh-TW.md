@@ -1,6 +1,6 @@
 # NOMI CPU 製片工具包（v0.1.0，Experimental 實驗性）
 
-[English](README.md)
+[English](README.md) | [ComfyUI 斷線續作](COMFYUI-RESUME.md)
 
 **創作主導者：宏達｜NOMI 製片品牌｜AI 協作。**
 MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文末）。目前尚無已公開的電影，所以不列任何電影連結。
