@@ -3,6 +3,8 @@
 ## 2026-12-24：介紹和指南重寫 / Friendlier docs
 - 把介紹和指南改成先說能幫上什麼忙，再說怎麼用。規格、指令和量測數據移到 [TECHNICAL.md](TECHNICAL.md)。工具本身沒有改動。
 - The introductions and guides now start with what the tools can help you with. Specs, commands and measurements moved to [TECHNICAL.md](TECHNICAL.md). The tools themselves did not change.
+- 更正：本機看圖每段影片只抽兩張畫面，不會看完整段；Blender 特效輸出的是 PNG 圖片。技術說明也補上中文重點。
+- Corrected: the local image check samples two frames per clip rather than the whole clip, and the Blender effects are written as PNG frames. The technical notes now include a Chinese summary.
 
 ## 2026-12-24：換電腦時少漏一點東西 / Moving to a new PC
 - 新增 [`portable/`](portable/README.md)，幫你打包腳本、工作流和筆記，到新電腦先看缺什麼再還原。還沒有在另一台新電腦上部署過。

@@ -27,7 +27,12 @@ Replace `PROMPT_ID` with the saved ID. These endpoints are observations, not pro
 
 ## What we tested, and what we did not
 
-On Windows 11, the existing client passed 20 of 20 fault-injection cases using a stand-in server and terminated clients, without GPU work. A real ComfyUI submission was recovered under the same prompt ID after terminating the client, and two pre-existing media outputs were recovered with matching original hashes. The real submission preceded a later lock-cleanup change; the latter was covered by the stand-in tests only. We did **not** deliberately disconnect the physical network, establish a guarantee of server-side idempotency, or test every backend or version. This is delivery/recovery evidence, not artistic acceptance.
+We tested on Windows 11:
+
+- Against a stand-in server, with clients killed partway through, our client handled 20 of 20 interruption cases. No GPU work was involved.
+- With a real ComfyUI, we killed the client after submitting and found the job again under the same prompt ID. We also recovered two outputs that had already finished, and their hashes matched the originals.
+
+We have **not** pulled the network cable for real, tried every backend or version, or shown that the server itself prevents duplicates. A later change to lock cleanup was tested only against the stand-in server. These tests show that jobs can be found again; they say nothing about whether the picture is any good.
 
 ## 繁體中文
 

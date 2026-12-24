@@ -13,9 +13,9 @@ This is v0.1.0, an experimental release. Plenty is still untested, and we say so
 | If this sounds familiar | Try this |
 |---|---|
 | You have a pile of new clips and want to find the bad ones quickly | `qa/clip_qa.sh` lists the video specs, finds cuts that should not be there in a one-shot clip, and lines up the first, middle and last frames for you. |
-| You worry that a reference image, text or a watermark slipped into a shot | `qa/vlm_sweep.sh` looks through the frames on your own computer and flags the suspicious ones. Your images are not sent anywhere. |
+| You worry that a reference image, text or a watermark slipped into a shot | `qa/vlm_sweep.sh` takes two frames from each clip, one in the middle and one near the end, checks them on your own computer and flags the suspicious ones. It does not watch the whole clip, and your images are not sent anywhere. |
 | You want a music box, or the sound of one winding down as the tune sinks with it | `audio/musicbox_synth.py` computes the sound directly, with no sample files. It also makes a bell and a wind-up key. |
-| You want drifting snow, golden light, glitter or a ring of light | `fx/particle_fx.py` uses Blender to render layers with a transparent background, ready to place over your footage. |
+| You want drifting snow, golden light, glitter or a ring of light | `fx/particle_fx.py` uses Blender to render transparent PNG frames (960×544, 24 per second) to lay over your footage. The command to turn them into a video file is in the [technical notes](TECHNICAL.md). |
 | You changed scripts that are not in git and want your AI coding assistant to check them | `qa/ocr_review.sh` compares the old copy you kept with the new file, then gathers the differences and review rules for the assistant you already use. |
 | ComfyUI disconnected halfway and you are not sure whether to resend | [This note](COMFYUI-RESUME.md) shows how to check first, so you are less likely to render or pay twice. |
 | You are changing computers and worry about leaving scripts or workflows behind | [`portable/`](portable/README.md) packs those small files, tells you what the new PC is missing, then restores them. |

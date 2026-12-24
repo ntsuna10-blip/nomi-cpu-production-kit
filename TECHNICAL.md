@@ -2,16 +2,16 @@
 
 Specs, commands, tested versions and measurements for the tools in this kit. If you are new here, start with the [README](README.md).
 
-這裡放規格、指令、實測版本和量測數據。第一次來的話，先看[中文介紹](README.zh-TW.md)會比較輕鬆。指令中英文相同，所以只寫一份。
+這裡放規格、指令、實測版本和量測數據。第一次來的話，先看[中文介紹](README.zh-TW.md)會比較輕鬆。指令中英文相同，所以只寫一份；其他重點整理在最後的[中文重點](#中文重點)。
 
 ## What each tool does
 
 | Tool | What it does |
 |---|---|
 | `audio/musicbox_synth.py` | Physically-motivated music-box synth (comb-tine modes, pin click, wooden body, governor flutter). Also renders a **varispeed "unwind"** (pitch and tempo sink together to a stop), a **spin-up**, a church-style **bell** and a **wind-up key ratchet**. No samples and no models. Default tune: *Stille Nacht* (public domain). |
-| `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Comp-ready ProRes 4444 via ffmpeg. |
+| `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Writes 16-bit PNG frames; the ffmpeg command below turns them into ProRes 4444 with alpha. `light_ring` stops at 72 frames. |
 | `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. |
-| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). Flags reference sheets and on-screen text or watermarks; add your own continuity question. Nothing leaves the machine. |
+| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (at 50% and 96%), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
 | `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. |
 | `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
@@ -53,3 +53,25 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 - Without `-c 4096`, llama.cpp may size the KV cache to the model's training length and use 25–30 GB of RAM.
 - `vlm_frame.ps1` and `vlm_sweep.sh` are **Windows-only** as tested (PowerShell 7 `ProcessStartInfo.ArgumentList`, `cygpath`, Windows model paths). Only the Qwen3-VL **4B** size was tested.
 - `ocr_review.sh` only writes into a new or empty output directory and refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything.
+
+## 中文重點
+
+**測試環境（2026-12-23）：** Windows 11、Ryzen 7 7700、64 GB 記憶體。電腦裡有 RTX 5070，但這些工具都沒有用到它。軟體版本請看上面的英文清單。
+
+| 工具 | 測過 | 還沒測 |
+|---|---|---|
+| 八音盒、Blender 特效、鏡頭檢查、測試影片、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3 | Linux、macOS、WSL。照寫法看應該能用，但沒有實際試過 |
+| 本機看圖 | Windows 11、Git Bash、PowerShell 7，只測過 Qwen3-VL 4B | Linux、macOS、WSL。`vlm_sweep.sh` 需要 `cygpath`，找不到就會停下來 |
+
+**實測速度：**
+
+- 本機看圖：每張約 11–14 秒，記憶體最多用到約 5.4 GB。
+- Blender 特效：用 8 個執行緒，每張約 0.8 秒。
+- 八音盒：每個音檔幾秒鐘。
+
+**使用時要注意：**
+
+- 看圖時請保留 `-c 4096`。少了它，llama.cpp 可能會用掉 25–30 GB 記憶體。
+- 每段影片只抽 50% 和 96% 兩個位置的畫面，其他時間點的問題看不到。被標記的畫面，請自己再看一次。
+- 疊特效時，用透明通道覆蓋，再加一層模糊的複本當光暈。不要直接用 `blend=screen`，顏色會偏洋紅。
+- `ocr_review.sh` 只會寫進新的或空的資料夾，不會刪除任何檔案。
