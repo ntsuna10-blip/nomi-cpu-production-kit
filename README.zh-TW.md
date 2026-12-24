@@ -1,6 +1,6 @@
 # NOMI CPU 製片工具包（v0.1.0，Experimental 實驗性）
 
-[English](README.md) | [ComfyUI 斷線續作](COMFYUI-RESUME.md)
+[English](README.md) | [ComfyUI 斷線續作](COMFYUI-RESUME.md) | [搬到新電腦](portable/README.md#繁體中文)
 
 **創作主導者：宏達｜NOMI 製片品牌｜AI 協作。**
 MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文末）。
@@ -16,6 +16,7 @@ MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文
 | `qa/clip_qa.sh` | 逐鏡驗貨：ffprobe 規格；**scdet 鏡內跳切偵測**（單鏡 clip 出現切點，多半是參考圖洩漏或跳切）；頭、中、尾三幀條帶。 |
 | `qa/vlm_frame.ps1`、`qa/vlm_sweep.sh` | 本機看圖，用官方 **Qwen3-VL-4B GGUF 加 llama.cpp 在 CPU 上執行**。判定參考設定稿、畫面文字或浮水印，可自行加入連戲提問。資料不離開本機。 |
 | `qa/ocr_review.sh` | 不在 git 裡的檔案也能做增量 **Open Code Review**。採 delegation 模式，不需要另一把 API 金鑰。 |
+| `portable/` | **工作區還原包**（Windows）：把白名單內的腳本與工作流連同 SHA-256 清單打包，在另一台電腦先看計畫再還原。模型和影音只列索引、不複製。見[指南](portable/README.md#繁體中文)。還沒有在另一台新電腦部署過。 |
 
 ## 實測環境（2026-12-23）
 | 工具 | 已驗證 | 未驗證 |

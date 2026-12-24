@@ -1,0 +1,26 @@
+{
+  "sourceRoot": "D:\\MyProject",
+  "roots": [
+    { "name": "project", "original": "D:\\MyProject" },
+    { "name": "models", "original": "D:\\models" }
+  ],
+  "include": ["README.md", "tools/**/*.py", "tools/**/*.ps1", "workflows/**/*.json", "receipts/**/*.json"],
+  "exclude": ["**/*.bak", "**/*secret*", "**/*credential*"],
+  "extensions": [".md", ".ps1", ".psm1", ".py", ".json", ".yaml", ".yml", ".toml", ".txt"],
+  "maxFileBytes": 2097152,
+  "denyPatterns": ["(?i)[\\w.+-]+@(?:gmail|outlook|hotmail|yahoo|icloud)\\.\\w+"],
+  "remapExtensions": [".ps1", ".psm1", ".py", ".json", ".yaml", ".yml", ".toml"],
+  "keepVerbatim": ["receipts/**"],
+  "tools": [
+    { "id": "pwsh", "name": "PowerShell 7", "install": "winget install --id Microsoft.PowerShell --source winget" },
+    { "id": "git", "name": "Git", "install": "winget install --id Git.Git --source winget" }
+  ],
+  "runtime": [
+    { "path": "runtime\\ComfyUI", "probe": "main.py", "name": "ComfyUI (GPL-3.0)", "source": "https://github.com/Comfy-Org/ComfyUI", "install": "git clone https://github.com/Comfy-Org/ComfyUI \"{ROOT}\\runtime\\ComfyUI\"" }
+  ],
+  "models": [
+    { "root": "models", "path": "checkpoints\\example.safetensors", "bytes": 1234567890, "licence": "see the model card", "source": "https://huggingface.co/OWNER/MODEL" }
+  ],
+  "assets": ["renders/**/*.mp4", "audio/**/*.wav"],
+  "resume": { "inFlight": "receipts/.inflight", "command": "python \"{ROOT}\\tools\\batch.py\" --resume" }
+}

@@ -1,6 +1,6 @@
 # NOMI CPU Production Kit (v0.1.0, Experimental)
 
-[繁體中文](README.zh-TW.md) | [ComfyUI resume practice](COMFYUI-RESUME.md)
+[繁體中文](README.zh-TW.md) | [ComfyUI resume practice](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
 
 **Creative lead: Hongda (宏達) · NOMI film production brand · built with AI collaboration.**
 The MIT license covers this software only. NOMI films and their assets are **not** licensed under MIT (see the last section).
@@ -16,6 +16,7 @@ Small, CPU-only tools extracted from a real AI short-film production. They run b
 | `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. |
 | `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). Flags reference sheets and on-screen text or watermarks; add your own continuity question. Nothing leaves the machine. |
 | `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. |
+| `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
 ## Quick start (tested on Windows 11 + Git Bash + PowerShell 7 only)
 ```bash

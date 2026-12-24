@@ -11,7 +11,10 @@ This kit ships only its own scripts. Nothing below is redistributed; install eac
 | vlm_frame, vlm_sweep | llama.cpp (`llama-mtmd-cli`) | MIT | https://github.com/ggml-org/llama.cpp |
 | vlm_frame, vlm_sweep | Qwen3-VL-4B-Instruct GGUF weights | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF |
 | ocr_review | Open Code Review (`ocr`) | Apache-2.0 | https://github.com/alibaba/open-code-review |
-| vlm_frame | PowerShell 7 | MIT | https://github.com/PowerShell/PowerShell |
+| vlm_frame, portable | PowerShell 7 | MIT | https://github.com/PowerShell/PowerShell |
+| portable (example config only) | ComfyUI | GPL-3.0 | https://github.com/Comfy-Org/ComfyUI |
+| portable (optional tool) | Git | GPL-2.0 | https://git-scm.com |
+| portable (suggested installer) | winget | MIT | https://github.com/microsoft/winget-cli |
 
 - The default melody in `musicbox_synth.py` is "Stille Nacht" by Franz Xaver Gruber (1818), which is in the public domain.
 - `clip_qa.sh` follows the "check the first, middle and last frame of every shot" practice described in ai-video-replica (hiwise/qm-muse-skill, MIT). No code was copied from it.

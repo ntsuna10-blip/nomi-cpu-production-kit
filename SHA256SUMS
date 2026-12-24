@@ -1,5 +1,5 @@
 50b0abdb9593b69cfc3faf0e819293783fe22bcddced873fbb1045fc5f87be7e *./audio/musicbox_synth.py
-47b6f8733d7b2034cad1b177f6384482ba0a3360d94d6def5c31ec437894ea3f *./CHANGELOG.md
+5b900529b7befdeaa9d734dcf8ade68266c2c3c939341be19e72b565ae08a404 *./CHANGELOG.md
 c32f8c5997e67f45ac10316a8eb6b26918b2e603925f6faefa6efb84926e9708 *./COMFYUI-RESUME.md
 f2738a64d848627ebdfaefcf78521d2bbbc988584f0375fb63ee3a804c50ee10 *./examples/make_sample_clips.sh
 74b2fc8bd7411a2a801f021d7422b36c10be61bfc1aad4808fc1ca61917d0247 *./fx/particle_fx.py
@@ -8,7 +8,11 @@ c58ffefa467c7ceb230a8f44483e1ac060cae8006f58d5c963628d8910044ccd *./qa/clip_qa.s
 7defef95394c229eebbd74ad56af677acdf38e9b653d6e6f700c40787062896e *./qa/ocr_review.sh
 f07e5433a337cf99234a3d698a227cd85bdf95aa6b025c8bc5fdab9726fadb9b *./qa/vlm_frame.ps1
 0aeb5094fce4cd64b7b4932141ff1400a59956d6bc9d19196462193430b55ff2 *./qa/vlm_sweep.sh
-0fa37c999a04db22eb242ff566f3506d2bda872a7218262e666b256dd6b4eb42 *./THIRD_PARTY.md
-4809ff720d55294e5abbdf76ab5e79a39989553c984bbfc78e5d9574be2ba5bf *./README.md
-62a4bfb71d983c2c7c22b7fcea11369b2e020b51e0b1c05c3eb98b4966bde021 *./README.zh-TW.md
+5506f73bb29b62c972fad5deae9fd43fa102d767348c134fe8d7a4b73a476e57 *./THIRD_PARTY.md
+1627154e8423cfacc8fb77078282a173e6f3460747ef79db3de3f1a8ad9ba1a3 *./README.md
+a5498dbbfdf7fddbb8268b49c851a7342d5fe28b9bbadb963b4f76a0106784d7 *./README.zh-TW.md
 feabfaf6cd99789985ef971c8517947d07014e9529a225a11c04d530acbb4d42 *./examples/last-star-production.md
+5e57bc9f119cde8c08988780969151de37fef59f5c3dfa50cf0af85d942055b4 *./portable/New-PortablePackage.ps1
+2463e774960774a468ea4e77c5da0e0cdd034454d152929074ceabe0f5638c6a *./portable/README.md
+85f679de352a8268824a30bae30d39b4c57dfe227a1594aced916f8b0c0781f8 *./portable/Restore-PortablePackage.ps1
+e5dec9d5d08b97860afe22406752f3ba1ab83f7cb7bcf2d2cd650d5099d9d7ce *./portable/portable.example.json
