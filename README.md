@@ -3,7 +3,9 @@
 [繁體中文](README.zh-TW.md) | [ComfyUI resume practice](COMFYUI-RESUME.md)
 
 **Creative lead: Hongda (宏達) · NOMI film production brand · built with AI collaboration.**
-The MIT license covers this software only. NOMI films and their assets are **not** licensed under MIT (see the last section). No public film link is listed because none has been published yet.
+The MIT license covers this software only. NOMI films and their assets are **not** licensed under MIT (see the last section).
+
+> **Published film:** [The Last Star (YouTube Shorts)](https://youtube.com/shorts/8C7kJkRnIMw) · [Actual production notes, settings and lessons (繁體中文)](examples/last-star-production.md). Thank you to the creator and open-source communities.
 
 Small, CPU-only tools extracted from a real AI short-film production. They run beside a GPU render without touching the GPU:
 

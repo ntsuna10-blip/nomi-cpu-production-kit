@@ -3,7 +3,9 @@
 [English](README.md) | [ComfyUI 斷線續作](COMFYUI-RESUME.md)
 
 **創作主導者：宏達｜NOMI 製片品牌｜AI 協作。**
-MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文末）。目前尚無已公開的電影，所以不列任何電影連結。
+MIT 只授權本軟體，NOMI 電影與資產不在 MIT 授權範圍內（見文末）。
+
+> **正式公開成片：** [《最後一顆星》 (YouTube Shorts)](https://youtube.com/shorts/8C7kJkRnIMw) · [實際製片工作流、參數與心得](examples/last-star-production.md)。感謝所有分享成果的創作者和開源社群。
 
 這些工具從真實 AI 短片製片中抽出，全部只用 CPU，可以和 GPU 生成同時執行而不佔用 GPU：
 
