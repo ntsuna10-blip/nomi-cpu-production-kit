@@ -34,6 +34,15 @@ We tested on Windows 11:
 
 We have **not** pulled the network cable for real, tried every backend or version, or shown that the server itself prevents duplicates. A later change to lock cleanup was tested only against the stand-in server. These tests show that jobs can be found again; they say nothing about whether the picture is any good.
 
+
+## A smaller recovery path (2026-12-25)
+
+A new shot with no receipt used to go through reconciliation twice: before taking the output lock, and again after taking it. We now use a read-only shortcut only if an existing receipt is present and there is no pending journal entry. Otherwise we take the same output lock and reconcile once before considering submission.
+
+The queue, history, input/output checks and single-writer protection stay in place. If the recorded graph or inputs differ from the new request, we leave the original output alone. We recovered a finished shot offline in about 0.009 seconds with its original SHA-256 unchanged. A new-output branch check also confirmed that it did not perform the unlocked reconciliation. We expect up to two fewer queue/history calls for a new shot; we have not measured a new render's total time yet. This is not a reason to remove the lock or automatically retry a paid job.
+
+One more practical point about source records: a readable file and matching hash do not establish permission to publish it. Report an incomplete source record separately from a hash mismatch. An exactly reproduced crop of a verified original can establish a derivative record; a visually similar picture alone cannot establish its edit history.
+
 ## 繁體中文
 
 有時候才按下生成，網路就斷了，根本不知道 ComfyUI 到底有沒有收到。這時直接重送，同一個鏡頭可能算兩次；如果用的是付費節點，還可能多扣一次點數。
@@ -51,6 +60,11 @@ We have **not** pulled the network cable for real, tried every backend or versio
 **測過什麼：** 我們用模擬伺服器做了 20 種中斷情況，20 種都正確處理；也在真的 ComfyUI 上，中斷客戶端後用同一個 ID 找回工作，另外找回兩份原本就算好的成品，檔案指紋都相符。
 
 **還沒測什麼：** 沒有真的拔網路線試過，也沒有測過每個版本和每種節點。後來有一處鎖定檔清理的修改，只在模擬環境測過。所以它能減少重算的機會，但不能保證永遠不會發生。
+
+
+### 2026-12-25：少跑一次對帳
+沒有收據的新鏡頭以前會在取輸出鎖前後各查一次。現在只有既有收據存在、沒有待續送日誌時才走唯讀捷徑；其他情況取得原本的輸出鎖，只完整對帳一次。佇列、歷史、原圖與輸出識別、單寫入者保護皆保留。真實舊鏡離線回收約 0.009 秒，SHA-256 不變；預期每個新鏡少兩次查詢，尚未量測實際新生成總時間。
+另外，檔案可讀、雜湊相符，不等於來源權利已完整。缺來源須另外回報；從已確認母圖精確重建裁切才有真實的衍生證據，不能只看畫面相似就猜造編修紀錄。
 
 ## 致謝 / Thank you
 

@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-25：續作時少跑一次對帳 / Less repeated work
+- 分享實際製片的客戶端續作修正：新鏡頭不必重複查兩次，原有鎖與收據保留。也補充來源紀錄與檔案驗證的不同。
+- Shared a small production-derived improvement that avoids duplicate reconciliation for new shots while retaining the output lock and receipt checks; clarified source evidence versus file integrity.
+
 ## 2026-12-24：介紹和指南重寫 / Friendlier docs
 - 把介紹和指南改成先說能幫上什麼忙，再說怎麼用。規格、指令和量測數據移到 [TECHNICAL.md](TECHNICAL.md)。工具本身沒有改動。
 - The introductions and guides now start with what the tools can help you with. Specs, commands and measurements moved to [TECHNICAL.md](TECHNICAL.md). The tools themselves did not change.
