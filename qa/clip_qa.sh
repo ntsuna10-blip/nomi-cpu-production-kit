@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
 # Per-shot clip QA (read-only, CPU-only). Method inspired by the "check first/middle/last frame" practice of ai-video-replica
 # (hiwise/qm-muse-skill, MIT); no code copied.
-# usage: bash clip_qa.sh <clips_dir> <out_dir> [shots_tsv: id<TAB>target_frames]
+# usage: bash clip_qa.sh <clips_dir> <new_or_empty_out_dir> [shots_tsv: id<TAB>target_frames]
 #   per clip: ffprobe spec | ffmpeg scdet in-shot cut (each clip should be ONE shot; a hit = reference leak / jump) |
 #   first/mid/last frames strip (judge end state, props, costume continuity by eye)
 set -euo pipefail
-C="$1"; O="$2"; M="${3:-}"; mkdir -p "$O"
+(( $# >= 2 && $# <= 3 )) || { echo "usage: bash clip_qa.sh <clips_dir> <new_or_empty_out_dir> [shots_tsv]" >&2; exit 2; }
+C="$1"; O="$2"; M="${3:-}"
+set -- "$C"/*.mp4
+[[ $# -gt 0 && -f "$1" ]] || { echo "clip_qa: no .mp4 inputs in $C" >&2; exit 2; }
 FF=${FF:-ffmpeg}; FP=${FP:-ffprobe}; TH=${SCDET:-12}
 source "$(dirname "$0")/frame_evidence.sh"
+mkdir -p -- "$O"
+contents=$(ls -A -- "$O")
+[[ -z "$contents" ]] || { echo "clip_qa: choose a new or empty output directory (previous or partial evidence preserved)" >&2; exit 2; }
+# Claim this output before generating evidence, even if a second invocation saw it empty.
+(set -o noclobber; echo -e "clip\tw\th\tfps\tframes_target\tseconds\tincut_time\tincut_score\tfirst_requested_pts\tfirst_actual_pts\tmid_requested_pts\tmid_actual_pts\tlast_requested_pts\tlast_actual_pts" > "$O/qa.tsv") ||
+  { echo "clip_qa: output already claimed; choose a new or empty directory" >&2; exit 2; }
 frames=$(mktemp -d "$O/.clip-frames.XXXXXX")
 trap 'rm -f "$frames/1.png" "$frames/2.png" "$frames/3.png" "$frames/strip.png"; rmdir "$frames"' EXIT
-echo -e "clip\tw\th\tfps\tframes_target\tseconds\tincut_time\tincut_score\tfirst_requested_pts\tfirst_actual_pts\tmid_requested_pts\tmid_actual_pts\tlast_requested_pts\tlast_actual_pts" > "$O/qa.tsv"
-for f in "$C"/*.mp4; do
+for f in "$@"; do
   b=$(basename "$f"); id=${b%.mp4}
   spec=$("$FP" -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of default=nw=1:nk=1 "$f" | paste -sd' ')
   read -r w h fps dur <<<"$spec"
