@@ -7,18 +7,38 @@
 set -euo pipefail
 C="$1"; O="$2"; M="${3:-}"; mkdir -p "$O"
 FF=${FF:-ffmpeg}; FP=${FP:-ffprobe}; TH=${SCDET:-12}
-echo -e "clip\tw\th\tfps\tframes_target\tseconds\tincut_time\tincut_score" > "$O/qa.tsv"
+source "$(dirname "$0")/frame_evidence.sh"
+frames=$(mktemp -d "$O/.clip-frames.XXXXXX")
+trap 'rm -f "$frames/1.png" "$frames/2.png" "$frames/3.png" "$frames/strip.png"; rmdir "$frames"' EXIT
+echo -e "clip\tw\th\tfps\tframes_target\tseconds\tincut_time\tincut_score\tfirst_requested_pts\tfirst_actual_pts\tmid_requested_pts\tmid_actual_pts\tlast_requested_pts\tlast_actual_pts" > "$O/qa.tsv"
 for f in "$C"/*.mp4; do
   b=$(basename "$f"); id=${b%.mp4}
   spec=$("$FP" -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -show_entries format=duration -of default=nw=1:nk=1 "$f" | paste -sd' ')
   read -r w h fps dur <<<"$spec"
   tgt=""; [ -n "$M" ] && tgt=$(awk -F'\t' -v s="$id" '$1==s{print $2}' "$M")
-  cut=$("$FF" -hide_banner -nostats -i "$f" -vf "scdet=threshold=$TH:sc_pass=0" -f null - 2>&1 | grep -oE "scd.(time|score): [0-9.]+" | awk '{print $2}' | paste -sd' ' || true)
-  read -r sc t <<<"${cut:-- -}"
-  echo -e "$id\t$w\t$h\t$fps\t$tgt\t$dur\t$t\t$sc" >> "$O/qa.tsv"
-  for p in 0.04 0.5 0.97; do "$FF" -v error -y -ss "$(awk -v d="$dur" -v p=$p 'BEGIN{print d*p}')" -i "$f" -frames:v 1 -vf scale=320:-1 "$O/.${id}_$p.png"; done
-  "$FF" -v error -y -i "$O/.${id}_0.04.png" -i "$O/.${id}_0.5.png" -i "$O/.${id}_0.97.png" -filter_complex hstack=3 "$O/${id}_strip.png"
-  rm -f "$O"/.${id}_*.png
+  at=$(video_sample_pts "$f" 0 0.5 1)
+  read -r at1 at2 at3 <<<"$at"
+  # Keep the first detected cut's score/time together. A failed filter is not "no cut".
+  if ! cutlog=$("$FF" -hide_banner -nostats -copyts -i "$f" -map 0:v:0 -an -vf "scdet=threshold=$TH:sc_pass=0" -f null - 2>&1); then
+    printf 'clip_qa: scene detection failed for %s\n%s\n' "$f" "$cutlog" >&2
+    exit 1
+  fi
+  cut=$(printf '%s\n' "$cutlog" | awk '
+    match($0,/scd[.]score: [0-9.]+/){sc=substr($0,RSTART,RLENGTH);sub(/^.*: /,"",sc)}
+    match($0,/scd[.]time: -?[0-9.]+/) && sc!="" && !found{t=substr($0,RSTART,RLENGTH);sub(/^.*: /,"",t);print sc,t;found=1}
+    END{if(!found)print "- -"}')
+  read -r sc t <<<"$cut"
+  pts1=$(video_frame_pts "$f" "$at1" "$frames/1.png" scale=320:-1)
+  pts2=$(video_frame_pts "$f" "$at2" "$frames/2.png" scale=320:-1)
+  pts3=$(video_frame_pts "$f" "$at3" "$frames/3.png" scale=320:-1)
+  "$FF" -v error -n -i "$frames/1.png" -i "$frames/2.png" -i "$frames/3.png" -filter_complex hstack=3 "$frames/strip.png"
+  mv -f "$frames/strip.png" "$O/${id}_strip.png"
+  rm -f "$frames/1.png" "$frames/2.png" "$frames/3.png"
+  echo -e "$id\t$w\t$h\t$fps\t$tgt\t$dur\t$t\t$sc\t$at1\t$pts1\t$at2\t$pts2\t$at3\t$pts3" >> "$O/qa.tsv"
 done
-column -t -s$'\t' "$O/qa.tsv"
+if command -v column >/dev/null 2>&1; then
+  column -t -s$'\t' "$O/qa.tsv" || cat "$O/qa.tsv"
+else
+  cat "$O/qa.tsv"
+fi
 awk -F'\t' 'NR>1 && $7!="-"{print "IN-SHOT CUT: "$1" at "$7"s score "$8" -> regenerate or trim before it"}' "$O/qa.tsv"

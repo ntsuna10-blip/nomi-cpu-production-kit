@@ -10,12 +10,12 @@ Specs, commands, tested versions and measurements for the tools in this kit. If 
 |---|---|
 | `audio/musicbox_synth.py` | Physically-motivated music-box synth (comb-tine modes, pin click, wooden body, governor flutter). Also renders a **varispeed "unwind"** (pitch and tempo sink together to a stop), a **spin-up**, a church-style **bell** and a **wind-up key ratchet**. No samples and no models. Default tune: *Stille Nacht* (public domain). |
 | `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Writes 16-bit PNG frames; the ffmpeg command below turns them into ProRes 4444 with alpha. `light_ring` stops at 72 frames. |
-| `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. |
-| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (at 50% and 96%), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
+| `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. The TSV reports the first detected cut per clip; a filter failure stops the check instead of reporting no cut. The strip uses actual first/middle/last video timestamps, not total container duration. |
+| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (nearest video packet timestamps to 50% and 96% of its timestamp span), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
 | `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. |
 | `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
-## Quick start (tested on Windows 11 + Git Bash + PowerShell 7 only)
+## Quick start (Windows 11; sample clip QA also tested on Linux)
 ```bash
 # music box (Python 3.10+, numpy scipy soundfile)
 python audio/musicbox_synth.py out_audio
@@ -36,7 +36,8 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 
 | Tool | Verified on | Not verified |
 |---|---|---|
-| musicbox_synth, particle_fx, clip_qa, make_sample_clips, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3 | Linux, macOS, WSL (plain bash/Python, likely portable but **untested**) |
+| musicbox_synth, particle_fx, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3 | Linux, macOS, WSL (plain bash/Python, likely portable but **untested**) |
+| clip_qa, make_sample_clips | Windows 11 + Git Bash; Linux (FFmpeg 7.1.6, sample clips without `column`, 2026-12-25) | macOS, WSL |
 | vlm_frame, vlm_sweep | Windows 11 + Git Bash + PowerShell 7 | Linux, macOS, WSL (`vlm_sweep.sh` needs `cygpath` and stops elsewhere) |
 
 - Windows 11, Ryzen 7 7700, 64 GB RAM, RTX 5070 12 GB. The GPU is not used by any tool here.
@@ -47,12 +48,13 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
   - Music box: a few seconds per stem.
 
 ## Known limitations
+- Frame selection uses the first video stream's packet timestamps; FFmpeg `showinfo` confirms the decoded source PTS (presentation timestamp). The clip TSV appends requested and actual PTS for all three samples; its original `seconds` column remains the container duration. Cut time uses the same source PTS scale. VLM JSONL records `source_clip`, `requested_source_pts`, and `actual_source_pts`; its `seconds` field is inference time, not a frame time. These are source timestamps in seconds, not edited-timeline timestamps. If usable packet timestamps or decoded frames are unavailable, the check stops rather than guessing. This is visual evidence only; it does not check audio continuity, lip sync or story causality.
 - **Experimental**, provided as is. No maintenance commitment.
-- VLM answers are screening hints, not a verdict. Small or distant subjects produce false flags; a human must review any FLAG. A model's text output is not "watching" the film.
-- No listening test is implied for the synthesized audio. Judge it by ear.
+- VLM answers are screening hints, not a verdict. Small or distant subjects produce false flags; a human must review any FLAG. A model's text output is not "watching" the film. A sweep needs a new or empty output directory; missing frames, failed inference and incomplete answers are errors, never a pass. Linux shell failure paths were exercised with stand-ins, not actual model inference.
+- No listening test is implied for the synthesized audio. A synthetic pulse verified the once-only tail correction, not the whole track. Judge it by ear.
 - Without `-c 4096`, llama.cpp may size the KV cache to the model's training length and use 25–30 GB of RAM.
 - `vlm_frame.ps1` and `vlm_sweep.sh` are **Windows-only** as tested (PowerShell 7 `ProcessStartInfo.ArgumentList`, `cygpath`, Windows model paths). Only the Qwen3-VL **4B** size was tested.
-- `ocr_review.sh` only writes into a new or empty output directory and refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything.
+- `ocr_review.sh` checks Git and OCR dependencies before writing, and only writes into a new or empty output directory. It refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything. The missing-OCR retry was exercised on Linux, not a complete review.
 
 ## 中文重點
 
@@ -60,7 +62,8 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 
 | 工具 | 測過 | 還沒測 |
 |---|---|---|
-| 八音盒、Blender 特效、鏡頭檢查、測試影片、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3 | Linux、macOS、WSL。照寫法看應該能用，但沒有實際試過 |
+| 八音盒、Blender 特效、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3 | Linux、macOS、WSL。照寫法看應該能用，但沒有實際試過 |
+| 鏡頭檢查、範例影片 | Windows 11、Git Bash；Linux（FFmpeg 7.1.6，無 `column`，2026-12-25） | macOS、WSL |
 | 本機看圖 | Windows 11、Git Bash、PowerShell 7，只測過 Qwen3-VL 4B | Linux、macOS、WSL。`vlm_sweep.sh` 需要 `cygpath`，找不到就會停下來 |
 
 **實測速度：**
@@ -72,6 +75,6 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 **使用時要注意：**
 
 - 看圖時請保留 `-c 4096`。少了它，llama.cpp 可能會用掉 25–30 GB 記憶體。
-- 每段影片只抽 50% 和 96% 兩個位置的畫面，其他時間點的問題看不到。被標記的畫面，請自己再看一次。
+- 看圖只抽影像串流時間範圍約 50% 與 96% 的兩格，其他時間點的問題看不到。回報實際來源 PTS 與所請 PTS（秒）；推理耗時另列。鏡頭檢查的三格與跳切時間也採同一來源 PTS，不受較長音軌影響。沒有可靠時間或解出畫格時停止，而非猜測。這些不是正式剪輯時間軸上的時間，也不是完整影音、對嘴或敘事驗收。被標記的畫面請再看一次。
 - 疊特效時，用透明通道覆蓋，再加一層模糊的複本當光暈。不要直接用 `blend=screen`，顏色會偏洋紅。
 - `ocr_review.sh` 只會寫進新的或空的資料夾，不會刪除任何檔案。

@@ -21,4 +21,4 @@ None of them are included in this repository. Please get each one from its offic
 | portable (suggested installer) | winget | MIT | https://github.com/microsoft/winget-cli |
 
 - The default melody in `musicbox_synth.py` is "Stille Nacht" by Franz Xaver Gruber (1818), which is in the public domain.
-- `clip_qa.sh` follows the "check the first, middle and last frame of every shot" practice that [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill) (ai-video-replica, MIT) kindly shared. No code was copied from it.
+- `clip_qa.sh` follows the frame-checking practice that [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill) kindly shared (MIT; the rea-video derivative is Apache-2.0). Its method also informed honest failure reporting in `vlm_sweep.sh`: missing or failed checks do not count as completed. No upstream code or media was copied.
