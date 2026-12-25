@@ -1,5 +1,19 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：來源時間定位 / Source-frame timing
+- 鏡頭檢查與看圖共用原生影片 PTS 取樣，避免較長音軌、前置延遲、變動影格率或未知片長造成取錯畫格。紀錄實際解出的來源時間與所請時間，不混同模型推理耗時。雲端 Linux 使用極小技術測試訊號驗證；Windows 真實看圖模型仍待本機驗證。
+- Both frame checks sample actual video packet PTS and record the decoded frame's source PTS, not inference duration. Tested on Linux with minimal technical signals; Windows VLM inference remains unverified for this change.
+
+## 2026-12-26：更可靠的續跑與聲音收尾 / Safer retries and sound tails
+- 程式審閱缺 Git 或 OCR 時，先提示缺少的依賴，不建立半成品資料夾。看圖遇到缺格、模型失敗或不完整回答時，回報未完成且不覆蓋先前證據。八音盒單次版本不再從第二次演奏裁取尾音。
+- The review script checks Git and OCR before writing output. The frame sweep reports missing frames, failed inference and incomplete answers without replacing previous evidence. The once-only music-box stem renders its own tail rather than cutting into the second pass.
+- Linux 僅驗證 OCR 缺依賴時可安全重試、看圖 shell 流程以替身驗證錯誤回報，以及八音盒合成脈衝尾音；不代表完整 Windows 部署、真模型看圖或完整聽音已驗收。
+- Linux checks cover the missing-dependency retry, shell-level VLM error handling with stand-ins, and a synthetic audio pulse tail, not a full Windows deployment, actual model inference, or complete listening review.
+
+## 2026-12-25：鏡頭檢查正確回報 / Reliable clip checks
+- 在 Linux 實際執行範例，修正缺少 `column` 就中斷，以及連續跳切時時間欄位串在一起的問題。若 FFmpeg 場景偵測失敗，顯示錯誤並停止，不會當成沒有跳切。
+- Ran the sample clip check on Linux. Fixed the missing-`column` exit, malformed first-cut time when multiple cuts occur, and scene-filter failures being reported as no cuts.
+
 ## 2026-12-25：續作時少跑一次對帳 / Less repeated work
 - 分享實際製片的客戶端續作修正：新鏡頭不必重複查兩次，原有鎖與收據保留。也補充來源紀錄與檔案驗證的不同。
 - Shared a small production-derived improvement that avoids duplicate reconciliation for new shots while retaining the output lock and receipt checks; clarified source evidence versus file integrity.

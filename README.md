@@ -33,7 +33,7 @@ The first line makes a few test clips. The second checks them and puts the resul
 
 ## Good to know before you use it
 
-- We have tested on one Windows 11 PC. Linux, macOS and WSL are untested, and the image-checking tool is Windows-only for now.
+- We have tested on one Windows 11 PC. The sample clip check also runs on Linux with FFmpeg 7.1.6, without needing `column`. Other Linux checks cover only OCR dependency handling, a synthetic audio pulse tail and VLM shell error paths with stand-ins, not full workflows; the image-checking tool is Windows-only for now. macOS and WSL remain untested.
 - The image-checking AI makes mistakes, especially with small or distant things. Let it suggest which frames deserve a second look; the decision is yours.
 - The tools do not need a graphics card, but they do use CPU and memory. Local image checking peaked at about 5.4 GB of RAM in our test.
 - Please judge the synthesized sounds with your own ears.
