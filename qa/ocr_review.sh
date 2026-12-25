@@ -21,14 +21,19 @@ args=(); for p in "$@"; do
 set -- "${args[@]}"
 # A flat baseline/candidate repo would overwrite inputs sharing a basename.
 # Only in that case, keep every pair in its own input-order directory.
-names=(); numbered=0
+names=(); numbered=0; name_count=0
+# Bash 3.2 has nocasematch but not the lowercase parameter expansion.
+# Scope it to the literal basename comparison; later path checks keep their original behavior.
+restore_nocasematch=0
+if ! shopt -q nocasematch; then shopt -s nocasematch; restore_nocasematch=1; fi
 for p in "$@"; do
   n=$(basename -- "${p#*=}")
-  for prev in "${names[@]}"; do [[ "${n,,}" != "${prev,,}" ]] || numbered=1; done
-  names+=("$n")
+  for ((i=0; i<name_count; i++)); do [[ "$n" != "${names[$i]}" ]] || numbered=1; done
+  names[$name_count]="$n"; name_count=$((name_count+1))
 done
+if (( restore_nocasematch )); then shopt -u nocasematch; fi
 if (( numbered )); then
-  for i in "${!names[@]}"; do names[$i]="$((i+1))/${names[$i]}"; done
+  for ((i=0; i<name_count; i++)); do names[$i]="$((i+1))/${names[$i]}"; done
 fi
 if [ -e "$O" ]; then
   [ -d "$O" ] || die "out_dir exists and is not a directory: $O"

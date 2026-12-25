@@ -12,7 +12,7 @@ Specs, commands, tested versions and measurements for the tools in this kit. If 
 | `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Writes 16-bit PNG frames; the ffmpeg command below turns them into ProRes 4444 with alpha. `light_ring` stops at 72 frames. |
 | `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. The TSV reports the first detected cut per clip; a filter failure stops the check instead of reporting no cut. The strip uses actual first/middle/last video timestamps, not total container duration. |
 | `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (nearest video packet timestamps to 50% and 96% of its timestamp span), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
-| `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. If candidate basenames collide (including case-only differences), input-order directories keep all diffs separate. |
+| `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. If candidate basenames collide (including case-only differences), input-order directories keep all diffs separate. Matching uses Bash's native scoped case-insensitive comparison rather than Bash 4-only lowercasing syntax; tested with Bash 5.2 in compatibility mode, not a separate Bash 3.2 installation. |
 | `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
 ## Quick start (Windows 11; sample clip QA also tested on Linux)
@@ -32,11 +32,41 @@ bash qa/ocr_review.sh review_out old/file.py=new/file.py
 ```
 When compositing a particle pass, overlay it with alpha and add a blurred copy as glow. Do not `blend=screen` a yuva stream directly; it shifts colours to magenta.
 
+### Keeping a finished shot while fixing its sound or effects
+
+When a shot already works, retain that picture instead of passing it through another video generator. A new sound effect can be an independent stem. Match its intended start and duration to the source video PTS, then copy the original video and audio streams. For example, the following command uses a separate output, one original audio track and a new PCM16 WAV stem intended to start at source PTS 2.0 s. Substitute the actual offset and map additional tracks as needed:
+
+```bash
+ffmpeg -n -copyts -i original.mp4 -itsoffset 2 -i aligned.wav \
+  -map 0:v:0 -map 0:a:0 -map 1:a:0 -c copy -c:a:1 alac \
+  -avoid_negative_ts disabled with-sfx.mp4
+```
+
+On FFmpeg 7.1.6 we exercised this with existing synthetic signals, not a film: all 12 original video packets and 189 original audio packets matched in timestamps, duration and payload hashes, including the original AAC priming metadata. The new mono 48 kHz PCM16 stem decoded back to the same 48,000 samples from ALAC. In the same exercise, re-encoding the new stem as AAC shifted the packet start from 2 s to about 1.978 s. Encoder priming matters: a matching container duration is not proof of sync. Check source packet PTS/DTS and payload hashes with `ffprobe -show_packets -show_data_hash sha256`; compare decoded samples and the intended timeline offset separately. PCM or ALAC is useful for lossless working stems, not a guarantee for every sample format or container. Listen to the cut at normal speed.
+
+When a transparent effect is shorter than its background, set the overlay's end behaviour explicitly. For compatible straight-alpha sources start with `overlay=format=rgb:alpha=straight:eof_action=pass:repeatlast=0` if preserving 8-bit RGB matters, or a compatible 4:4:4/10-bit pipeline for higher precision. Don't convert to 4:2:0 prematurely, and don't assume a premultiplied pass uses straight alpha. Inspect the last intended visible frame and its alpha, not merely its RGB colours. Our Blender synthetic ring had visible alpha at frame 24 and none at 60; that is a technical finding, not an artistic viewing test.
+
+A simple production habit helped both editing and automation: leave good takes alone, preserve source evidence, and use the smallest working adjustment. Do not treat successful rendering, a transcript or a few checked frames as a film review. [Randy Thom](https://randythom.blog/2017/05/05/designing-a-movie-for-sound/) offers a useful guiding idea: make space for sound to shape the script, performances and editing, rather than waiting to decorate finished pictures. That is an artistic approach, not an automatic check.
+
+### A small check for music repainting
+
+[acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) has an original-waveform splice in its audio-input repaint path, in addition to latent splicing. The source region is on a 25 Hz latent grid (40 ms, or 1,920 samples at 48 kHz). If preserving existing PCM matters, use original 48 kHz stereo audio and `wav32`; providing a source latent as well takes the latent route instead. Choose actual grid-aligned boundaries or retain original PCM outside the intended edit on the independent timeline. Listen to the joins: a hard splice does not guarantee a good musical transition.
+
+We compiled the upstream `src/audio-io.h` at [dea01b49](https://github.com/ServeurpersoCom/acestep.cpp/tree/dea01b490beb0a58dfd6d4b8d37bfb8392236176) with C++17. A numeric, non-musical test round-tripped 12 finite stereo float samples bit for bit (including values outside full scale), converted four non-finite values to zero, and left the input array unchanged. This verifies WAV32 IO, not a full repaint, music generation, GPU acceleration or artistic quality. Avoid clipping in the delivered mix. Use original or otherwise authorized music sources.
+
+### Getting a depth guide from Blender without estimating depth twice
+
+If you already have the camera and objects in Blender, use the renderer's depth pass rather than asking a model to infer their depth again. Enable the View Layer Z pass; connect Render Layers **Depth** to a clamped **Map Range** with a fixed near/far range for the shot, mapping near to 1 and far to 0. Keep the raw Z separately as 32-bit OpenEXR. For the guide PNG, use RGB with the File Output node's color management set to Override / Raw, so it carries data rather than the beauty render's display transform.
+
+This was exercised with Blender 4.3.2 Cycles CPU and two existing technical camera views at 64×64. With near/far set to 2/15 scene units, the center Z values 7.036788 and 4.960938 mapped to 156/255 and 197/255 respectively, and the no-hit background (Z=1e10) mapped to black. These are example ranges for that scene, not settings to copy into every shot. Keep the range fixed across a continuous shot to avoid flicker; use the corresponding camera, dimensions, frame count and FPS, and check for invalid or missing Z. Depth is not object identity, transparency, hidden geometry or an occlusion-complete scene.
+
+[LTX Union Control](https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control/) expects lighter near and darker far for depth guidance. If the compatible workflow accepts an already prepared guide, bypass only its depth estimator and keep its original sizing, frame timing and reference-guide conditioning. We verified the Blender export, not LTX inference or the film's artistic result. Do not mix incompatible VAE, LoRA or workflow versions.
+
 ## Tested environment (2026-12-23)
 
 | Tool | Verified on | Not verified |
 |---|---|---|
-| musicbox_synth, particle_fx, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3 | Linux, macOS, WSL (plain bash/Python, likely portable but **untested**) |
+| musicbox_synth, particle_fx, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3; Linux partial checks: synthetic pulse, Blender 4.3.2 invalid-argument exit, Git review pairs with delegate stand-in | Full Linux workflows, macOS, WSL |
 | clip_qa, make_sample_clips | Windows 11 + Git Bash; Linux (FFmpeg 7.1.6, sample clips without `column`, 2026-12-25) | macOS, WSL |
 | vlm_frame, vlm_sweep | Windows 11 + Git Bash + PowerShell 7 | Linux, macOS, WSL (`vlm_sweep.sh` needs `cygpath` and stops elsewhere) |
 
@@ -62,7 +92,7 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 
 | 工具 | 測過 | 還沒測 |
 |---|---|---|
-| 八音盒、Blender 特效、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3 | Linux、macOS、WSL。照寫法看應該能用，但沒有實際試過 |
+| 八音盒、Blender 特效、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3；Linux 部分驗證：合成脈衝、Blender 4.3.2 錯誤退出、真 Git 差異及審閱替身 | Linux 完整流程、macOS、WSL |
 | 鏡頭檢查、範例影片 | Windows 11、Git Bash；Linux（FFmpeg 7.1.6，無 `column`，2026-12-25） | macOS、WSL |
 | 本機看圖 | Windows 11、Git Bash、PowerShell 7，只測過 Qwen3-VL 4B | Linux、macOS、WSL。`vlm_sweep.sh` 需要 `cygpath`，找不到就會停下來 |
 
@@ -76,5 +106,8 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 
 - 看圖時請保留 `-c 4096`。少了它，llama.cpp 可能會用掉 25–30 GB 記憶體。
 - 看圖只抽影像串流時間範圍約 50% 與 96% 的兩格，其他時間點的問題看不到。回報實際來源 PTS 與所請 PTS（秒）；推理耗時另列。鏡頭檢查的三格與跳切時間也採同一來源 PTS，不受較長音軌影響。沒有可靠時間或解出畫格時停止，而非猜測。這些不是正式剪輯時間軸上的時間，也不是完整影音、對嘴或敘事驗收。被標記的畫面請再看一次。
-- 疊特效時，用透明通道覆蓋，再加一層模糊的複本當光暈。不要直接用 `blend=screen`，顏色會偏洋紅。
+- 疊特效時，用透明通道覆蓋，再加一層模糊的複本當光暈。不要直接用 `blend=screen`，顏色會偏洋紅。若特效較短，明確設定結束後不重覆最後一格，並檢視 alpha；區分預乘與直通 alpha，避免中間階段提前將色彩降採樣為 4:2:0。
+- ACE-Step.cpp 原生 WAV32 讀寫已用非音樂數值樣本核對有限樣本位元一致；原生局部音樂重繪若要保原PCM，應提供原聲而不是同時提供來源 latent，並注意 40ms 時間格。尚未實跑完整音樂重繪模型，接縫仍必須聆聽。
+- 場景和攝影機若已在 Blender，直接以 Z pass → 固定範圍 Map Range（近亮遠暗）輸出 Raw 深度圖，另保留 32-bit EXR，不必重新估深。兩個既有技術機位的數值已核對；LTX 仍需相容工作流與真實推理確認。
+- 只有聲音需要退修時保留原畫，按來源 PTS 對齊新分軌，再串流複製原聲畫。FFmpeg 合成訊號實證 12 個影片封包、189 個原聲封包完全相同，新增 ALAC 分軌解碼後 48,000 個 PCM16 樣本一致；AAC 有約 22ms 封包起始差異，不能只看總片長便認定同步。指令及適用條件見上方，這不是完整觀影驗收。
 - `ocr_review.sh` 只會寫進新的或空的資料夾，不會刪除任何檔案。若候選檔案同名（包含大小寫差異），以輸入順序的編號目錄保留每一組差異，不會互相覆蓋。
