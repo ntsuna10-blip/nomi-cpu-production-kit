@@ -33,11 +33,11 @@ except ValueError: r=None
 if isinstance(r,dict):
     r.update(source_clip=sys.argv[1],requested_source_pts=float(sys.argv[2]),actual_source_pts=float(sys.argv[3]))
     print(json.dumps(r))
-else: sys.stdout.write(raw+("\n" if raw and not raw.endswith("\n") else ""))' "$b" "$requested" "$actual" >> "$O/sweep.jsonl"
+else: print(json.dumps({"exit":None,"raw":raw,"source_clip":sys.argv[1],"requested_source_pts":float(sys.argv[2]),"actual_source_pts":float(sys.argv[3])}))' "$b" "$requested" "$actual" >> "$O/sweep.jsonl"
   done
 done
 python - "$O/sweep.jsonl" "$((2 * ${#clips[@]}))" <<'PY'
-import sys,json,re
+import sys,json,re,math
 failed=False
 with open(sys.argv[1],encoding='utf-8') as f:
     lines=[l for l in f if l.strip()]
@@ -49,6 +49,8 @@ for line in lines:
         r=json.loads(line)
         if type(r.get('exit')) is not int or r['exit'] != 0:
             raise ValueError('native VLM exit missing or nonzero')
+        if not isinstance(r.get('source_clip'),str) or not r['source_clip'] or any(type(r.get(k)) not in (int,float) or not math.isfinite(r[k]) for k in ('requested_source_pts','actual_source_pts')):
+            raise ValueError('source frame identity missing or invalid')
         a=json.loads(re.sub(r'```(json)?','',r['answer']).strip())
         if not isinstance(a,dict) or any(type(a.get(k)) is not bool for k in ('reference_sheet','text_or_watermark')):
             raise ValueError('required defect keys are missing or not boolean')
