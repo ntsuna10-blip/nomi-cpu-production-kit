@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：每個抽格獨立保存證據 / One evidence record per requested frame
+- 看圖工具若一格重複輸出兩份 JSON、另一格沒有輸出，原本可能剛好湊出預期總筆數而誤報正常。無效回覆現在各自保留一筆明確失敗紀錄與實際來源 PTS。以替身重現修前 rc0、修後 rc2；正常兩格仍 rc0。未驗證真實 Windows 模型。
+- Invalid delegate output now yields one failed evidence record per requested frame, rather than allowing extra lines from one frame to hide a missing response from another. Source identity and finite timestamps are required. Reproduced with a shell stand-in; real Windows model inference remains unverified.
+
 ## 2026-12-26：不把解碼錯誤當成正常鏡頭 / Do not treat decode errors as clean clips
 - FFmpeg 預設可能在部分影格解碼失敗後仍以成功狀態結束。鏡頭跳切及局部抽格入口改用原生 `-xerror`，保留錯誤與退出碼，避免將不完整畫面當成正常證據。
 - FFmpeg can finish with a successful exit even after a decoding error. The cut detector and sampled-frame extraction now use native `-xerror` and preserve the original diagnostic and exit status. An incomplete visual check is not artistic rejection or full playback verification.
