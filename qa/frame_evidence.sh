@@ -11,7 +11,7 @@ video_sample_pts() {
 video_frame_pts() {
   local src=$1 at=$2 dest=$3 extra=${4:-} seek log actual rc
   seek=$(awk -v t="$at" 'BEGIN{printf "%.6f",t-0.000001}')
-  log=$("$FF" -hide_banner -loglevel info -copyts -seek_timestamp 1 -ss "$seek" -i "$src" -map 0:v:0 -an -frames:v 1 -vf "showinfo=checksum=0${extra:+,$extra}" -n "$dest" 2>&1) ||
+  log=$("$FF" -hide_banner -loglevel info -xerror -copyts -seek_timestamp 1 -ss "$seek" -i "$src" -map 0:v:0 -an -frames:v 1 -vf "showinfo=checksum=0${extra:+,$extra}" -n "$dest" 2>&1) ||
     { rc=$?; printf '%s\n' "$log" >&2; return "$rc"; }
   actual=$(printf '%s\n' "$log" | awk '/config in time_base:/{split($0,a,"time_base: ");split(a[2],b,",");split(b[1],tb,"/")} match($0,/ pts: *-?[0-9]+/) && tb[2]+0>0{v=substr($0,RSTART,RLENGTH);sub(/^ pts: */,"",v);printf "%.6f\n",v*tb[1]/tb[2];exit}')
   [[ -s "$dest" && -n "$actual" ]] || { printf 'No verified frame from %s at requested source PTS %s\n%s\n' "$src" "$at" "$log" >&2; return 2; }

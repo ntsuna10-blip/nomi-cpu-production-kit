@@ -18,11 +18,10 @@ for f in "$C"/*.mp4; do
   tgt=""; [ -n "$M" ] && tgt=$(awk -F'\t' -v s="$id" '$1==s{print $2}' "$M")
   at=$(video_sample_pts "$f" 0 0.5 1)
   read -r at1 at2 at3 <<<"$at"
-  # Keep the first detected cut's score/time together. A failed filter is not "no cut".
-  if ! cutlog=$("$FF" -hide_banner -nostats -copyts -i "$f" -map 0:v:0 -an -vf "scdet=threshold=$TH:sc_pass=0" -f null - 2>&1); then
-    printf 'clip_qa: scene detection failed for %s\n%s\n' "$f" "$cutlog" >&2
-    exit 1
-  fi
+  # FFmpeg may return success after a decode error unless -xerror is set.
+  # A failed scene scan is not "no cut"; preserve the native exit and diagnostics.
+  cutlog=$("$FF" -hide_banner -nostats -xerror -copyts -i "$f" -map 0:v:0 -an -vf "scdet=threshold=$TH:sc_pass=0" -f null - 2>&1) ||
+    { rc=$?; printf 'clip_qa: scene detection failed for %s\n%s\n' "$f" "$cutlog" >&2; exit "$rc"; }
   cut=$(printf '%s\n' "$cutlog" | awk '
     match($0,/scd[.]score: [0-9.]+/){sc=substr($0,RSTART,RLENGTH);sub(/^.*: /,"",sc)}
     match($0,/scd[.]time: -?[0-9.]+/) && sc!="" && !found{t=substr($0,RSTART,RLENGTH);sub(/^.*: /,"",t);print sc,t;found=1}
