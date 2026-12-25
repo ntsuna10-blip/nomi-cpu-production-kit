@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：重試保留上一輪鏡頭證據 / Keep previous clip evidence on retry
+- 鏡頭檢查重試時不再覆蓋既有表格或混用新舊畫格。輸出須為新或空目錄；若中途失敗，保留當次已取得的證據。修前實測可截斷上一輪表格；修後拒絕覆蓋，原檔雜湊不變。
+- Clip QA now requires a new or empty output directory. A failed second clip leaves only evidence from that run, not stale strips from another run. Tested on Linux with existing technical clips, including an interrupted retry and two concurrent calls.
+
 ## 2026-12-26：每個抽格獨立保存證據 / One evidence record per requested frame
 - 看圖工具若一格重複輸出兩份 JSON、另一格沒有輸出，原本可能剛好湊出預期總筆數而誤報正常。無效回覆現在各自保留一筆明確失敗紀錄與實際來源 PTS。以替身重現修前 rc0、修後 rc2；正常兩格仍 rc0。未驗證真實 Windows 模型。
 - Invalid delegate output now yields one failed evidence record per requested frame, rather than allowing extra lines from one frame to hide a missing response from another. Source identity and finite timestamps are required. Reproduced with a shell stand-in; real Windows model inference remains unverified.

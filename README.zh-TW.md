@@ -29,7 +29,7 @@ bash examples/make_sample_clips.sh samples
 bash qa/clip_qa.sh samples qa_out
 ```
 
-第一行會做出幾段測試影片，第二行檢查它們，結果放在 `qa_out`。看懂之後，把 `samples` 換成你自己放 `.mp4` 的資料夾就可以了。其他工具的指令、版本和實測速度都在[技術說明](TECHNICAL.md)。
+第一行會做出幾段測試影片，第二行檢查它們，結果放在 `qa_out`。重跑時請另選新或空的輸出資料夾，保留上一輪證據。看懂之後，把 `samples` 換成你自己放 `.mp4` 的資料夾就可以了。其他工具的指令、版本和實測速度都在[技術說明](TECHNICAL.md)。
 
 ## 使用前請先知道
 
