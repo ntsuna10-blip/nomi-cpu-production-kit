@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：不把解碼錯誤當成正常鏡頭 / Do not treat decode errors as clean clips
+- FFmpeg 預設可能在部分影格解碼失敗後仍以成功狀態結束。鏡頭跳切及局部抽格入口改用原生 `-xerror`，保留錯誤與退出碼，避免將不完整畫面當成正常證據。
+- FFmpeg can finish with a successful exit even after a decoding error. The cut detector and sampled-frame extraction now use native `-xerror` and preserve the original diagnostic and exit status. An incomplete visual check is not artistic rejection or full playback verification.
+
 ## 2026-12-26：保留好鏡頭再局修聲音 / Keep good pictures when fixing sound
 - 整併實際驗證的原生無重編聲畫接回、取樣時間與透明層結束處理經驗；獨立合成訊號的證據與正式製片驗收分開。
 - Added practical notes for preserving original streams, aligning a new lossless sound stem, and handling overlay EOF. The evidence comes from small synthetic exercises, not a finished-film review.
