@@ -153,15 +153,27 @@ def write(name, x, desc, meta):
     meta.append({'file': name, 'seconds': round(len(x) / SR, 3), 'peak_dbfs': round(20 * np.log10(np.abs(x).max()), 2),
                  'rms_dbfs': round(10 * np.log10((x ** 2).mean() + 1e-20), 2), 'sha256': h, 'use': desc})
 
+def render_box(repeats):
+    ev, total = events(repeats=repeats)
+    dry = render(ev, total)
+    mech = mech_noise(len(dry) / SR)
+    return norm(room(dry + mech[:len(dry)], mix=0.14), -3), total
+
 meta = []
-ev, total = events()
-dry = render(ev, total)
-mech = mech_noise(len(dry) / SR)
-box = room(dry + mech[:len(dry)], mix=0.14)
-box = norm(box, -3)
+initial_rng_state = rng.bit_generator.state
+box, total = render_box(2)
 write('musicbox-full.wav', box, '', meta)
-one = int((len(PICKUP) * BEAT + len(MEL) * 3 * BEAT + 2.5) * SR)
-write('musicbox-once.wav', norm(box[:one] * np.r_[np.ones(one - SR), np.linspace(1, 0, SR)][:, None], -3),
+# A slice of the two-pass recording would contain the beginning of pass two,
+# not pass one's decay. Render the once-only score, preserving the RNG state
+# of the other stems so this local correction does not change their sound.
+full_rng_state = rng.bit_generator.state
+try:
+    rng.bit_generator.state = initial_rng_state
+    once_box, once_total = render_box(1)
+finally:
+    rng.bit_generator.state = full_rng_state
+one = int((once_total + 2.5) * SR)
+write('musicbox-once.wav', norm(once_box[:one] * np.r_[np.ones(one - SR), np.linspace(1, 0, SR)][:, None], -3),
       'theme once + natural tail', meta)
 
 # unwinding: hold speed for the first theme pass, then the spring runs down: rate 1 -> 0
