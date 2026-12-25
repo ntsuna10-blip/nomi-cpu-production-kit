@@ -12,4 +12,7 @@ $sw=[Diagnostics.Stopwatch]::StartNew(); $p=[Diagnostics.Process]::Start($psi)
 $errTask=$p.StandardError.ReadToEndAsync(); $outTask=$p.StandardOutput.ReadToEndAsync(); $peak=0
 while(!$p.HasExited){ try{$p.Refresh(); if($p.PeakWorkingSet64 -gt $peak){$peak=$p.PeakWorkingSet64}}catch{}; Start-Sleep -Milliseconds 200 }
 $sw.Stop()
-[pscustomobject]@{image=(Split-Path $Image -Leaf);seconds=[math]::Round($sw.Elapsed.TotalSeconds,1);peakRAM_MB=[math]::Round($peak/1MB);exit=$p.ExitCode;answer=$outTask.Result.Trim()} | ConvertTo-Json -Compress
+$receipt=[ordered]@{image=(Split-Path $Image -Leaf);seconds=[math]::Round($sw.Elapsed.TotalSeconds,1);peakRAM_MB=[math]::Round($peak/1MB);exit=$p.ExitCode;answer=$outTask.Result.Trim()}
+# Keep diagnostics in the local failure receipt, separate from the model answer.
+if($p.ExitCode -ne 0){$receipt.stderr=$errTask.Result}
+[pscustomobject]$receipt | ConvertTo-Json -Compress

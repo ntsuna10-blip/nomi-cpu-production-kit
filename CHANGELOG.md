@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：保留原生看圖失敗診斷 / Preserve native VLM failure diagnostics
+- 看圖程式失敗時，原生 stderr 不再遺失，原樣留在當輪本機 JSON 紀錄，不混入模型回答。成功回覆格式不變。Linux 使用真 PowerShell 7.7.1 和可控替身實測原生錯誤碼 17、整批 rc2；正常仍 rc0。
+- A failed native VLM call now retains stderr separately from the model answer in the local receipt. Successful JSON is unchanged. Tested with real PowerShell and a deterministic stand-in, including the existing FFmpeg sweep. Windows model inference remains unverified; raw error logs may contain local paths and should remain private.
+
 ## 2026-12-26：重試保留上一輪鏡頭證據 / Keep previous clip evidence on retry
 - 鏡頭檢查重試時不再覆蓋既有表格或混用新舊畫格。輸出須為新或空目錄；若中途失敗，保留當次已取得的證據。修前實測可截斷上一輪表格；修後拒絕覆蓋，原檔雜湊不變。
 - Clip QA now requires a new or empty output directory. A failed second clip leaves only evidence from that run, not stale strips from another run. Tested on Linux with existing technical clips, including an interrupted retry and two concurrent calls.
