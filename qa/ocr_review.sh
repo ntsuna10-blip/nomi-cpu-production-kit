@@ -10,6 +10,8 @@ die(){ echo "ocr_review: $*" >&2; exit 2; }
 [ $# -ge 2 ] || die "usage: ocr_review.sh <new_or_empty_out_dir> <baseline>=<candidate> [...]"
 OCR=${OCR:-ocr}; O="$1"; shift
 PY=$(command -v python3 || command -v python) || die "python not found"
+command -v git >/dev/null 2>&1 || die "git not found (install Git 2.41 or later)"
+command -v "$OCR" >/dev/null 2>&1 || die "ocr not found: $OCR (install @alibaba-group/open-code-review from the official npm package, then retry)"
 case "$O" in ""|"/"|"//"|"."|".."|[A-Za-z]:|[A-Za-z]:/|[A-Za-z]:\\|/[A-Za-z]|/[A-Za-z]/) die "refusing out_dir '$O' (empty, root or drive root)";; esac
 abs(){ (cd "$(dirname "$1")" && echo "$(pwd -P)/$(basename "$1")"); }
 args=(); for p in "$@"; do
