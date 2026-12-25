@@ -12,7 +12,7 @@ Specs, commands, tested versions and measurements for the tools in this kit. If 
 | `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Writes 16-bit PNG frames; the ffmpeg command below turns them into ProRes 4444 with alpha. `light_ring` stops at 72 frames. |
 | `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. The TSV reports the first detected cut per clip; a filter failure stops the check instead of reporting no cut. The strip uses actual first/middle/last video timestamps, not total container duration. |
 | `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (nearest video packet timestamps to 50% and 96% of its timestamp span), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
-| `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. |
+| `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. If candidate basenames collide (including case-only differences), input-order directories keep all diffs separate. |
 | `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
 ## Quick start (Windows 11; sample clip QA also tested on Linux)
@@ -20,7 +20,7 @@ Specs, commands, tested versions and measurements for the tools in this kit. If 
 # music box (Python 3.10+, numpy scipy soundfile)
 python audio/musicbox_synth.py out_audio
 # particle pass (Blender 5.x)
-blender -b --factory-startup -t 8 --python fx/particle_fx.py -- out_fx snow_swirl 120
+blender -b --factory-startup -t 8 --python-exit-code 1 --python fx/particle_fx.py -- out_fx snow_swirl 120
 ffmpeg -framerate 24 -i out_fx/snow_swirl_%04d.png -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le snow_swirl.mov
 # clip QA on rights-free samples
 bash examples/make_sample_clips.sh samples && bash qa/clip_qa.sh samples qa_out
@@ -77,4 +77,4 @@ When compositing a particle pass, overlay it with alpha and add a blurred copy a
 - 看圖時請保留 `-c 4096`。少了它，llama.cpp 可能會用掉 25–30 GB 記憶體。
 - 看圖只抽影像串流時間範圍約 50% 與 96% 的兩格，其他時間點的問題看不到。回報實際來源 PTS 與所請 PTS（秒）；推理耗時另列。鏡頭檢查的三格與跳切時間也採同一來源 PTS，不受較長音軌影響。沒有可靠時間或解出畫格時停止，而非猜測。這些不是正式剪輯時間軸上的時間，也不是完整影音、對嘴或敘事驗收。被標記的畫面請再看一次。
 - 疊特效時，用透明通道覆蓋，再加一層模糊的複本當光暈。不要直接用 `blend=screen`，顏色會偏洋紅。
-- `ocr_review.sh` 只會寫進新的或空的資料夾，不會刪除任何檔案。
+- `ocr_review.sh` 只會寫進新的或空的資料夾，不會刪除任何檔案。若候選檔案同名（包含大小寫差異），以輸入順序的編號目錄保留每一組差異，不會互相覆蓋。

@@ -1,6 +1,6 @@
 """Procedural Blender FX passes (Cycles CPU, RGBA, 24 fps, 960x544) for compositing over any plate.
 
-Run: blender -b --factory-startup --python particle_fx.py -- <out_dir> <element> [frames] [seed]
+Run: blender -b --factory-startup --python-exit-code 1 --python particle_fx.py -- <out_dir> <element> [frames] [seed]
 elements: snow_swirl | gold_vortex | glitter_burst | light_ring
 All geometry/motion is procedural (native particles + force fields + Geometry-Nodes-free keyframes);
 no external assets. GPU is never requested (CPU device forced) so a running GPU job is never disturbed.
@@ -8,10 +8,19 @@ no external assets. GPU is never requested (CPU device forced) so a running GPU 
 import bpy, sys, math, random
 from mathutils import Vector
 
+if '--' not in sys.argv:
+    raise SystemExit('usage: particle_fx.py -- <out_dir> <element> [frames] [seed]')
 argv = sys.argv[sys.argv.index('--') + 1:]
+if not 2 <= len(argv) <= 4:
+    raise SystemExit('usage: particle_fx.py -- <out_dir> <element> [frames] [seed]')
 OUT, ELEM = argv[0], argv[1]
-FRAMES = int(argv[2]) if len(argv) > 2 else 120
-SEED = int(argv[3]) if len(argv) > 3 else 7
+try:
+    FRAMES = int(argv[2]) if len(argv) > 2 else 120
+    SEED = int(argv[3]) if len(argv) > 3 else 7
+except ValueError:
+    raise SystemExit('particle_fx: frames and seed must be integers')
+if FRAMES <= 0:
+    raise SystemExit('particle_fx: frames must be positive')
 random.seed(SEED)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

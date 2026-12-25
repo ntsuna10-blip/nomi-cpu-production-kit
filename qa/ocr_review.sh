@@ -19,6 +19,17 @@ args=(); for p in "$@"; do
   b="${p%%=*}"; c="${p#*=}"; [ -f "$b" ] || die "baseline not found: $b"; [ -f "$c" ] || die "candidate not found: $c"
   args+=("$(abs "$b")=$(abs "$c")"); done
 set -- "${args[@]}"
+# A flat baseline/candidate repo would overwrite inputs sharing a basename.
+# Only in that case, keep every pair in its own input-order directory.
+names=(); numbered=0
+for p in "$@"; do
+  n=$(basename -- "${p#*=}")
+  for prev in "${names[@]}"; do [[ "${n,,}" != "${prev,,}" ]] || numbered=1; done
+  names+=("$n")
+done
+if (( numbered )); then
+  for i in "${!names[@]}"; do names[$i]="$((i+1))/${names[$i]}"; done
+fi
 if [ -e "$O" ]; then
   [ -d "$O" ] || die "out_dir exists and is not a directory: $O"
   [ -z "$(ls -A "$O")" ] || die "out_dir is not empty: $O (use a new or empty directory)"
@@ -30,9 +41,12 @@ case "$OA" in "/"|/[A-Za-z]) die "refusing root out_dir '$OA'";; esac
 for p in "$@"; do for f in "${p%%=*}" "${p#*=}"; do d=$(dirname "$f")
   case "$d/" in "$OA"/*) die "out_dir '$OA' is (or contains) the folder of input $f";; esac; done; done
 cd "$OA"; git init -q; git config core.autocrlf false; git config user.name review; git config user.email review@localhost
-names=(); for p in "$@"; do b="${p%%=*}"; n=$(basename "${p#*=}"); cp "$b" "$n"; names+=("$n"); done
+i=0; for p in "$@"; do
+  b="${p%%=*}"; n="${names[$i]}"; [[ "$n" != */* ]] || mkdir -p -- "$(dirname -- "$n")"
+  cp -- "$b" "$n"; i=$((i+1))
+done
 git add -A; git commit -qm baseline
-for p in "$@"; do c="${p#*=}"; cp "$c" "$(basename "$c")"; done
+i=0; for p in "$@"; do c="${p#*=}"; cp -- "$c" "${names[$i]}"; i=$((i+1)); done
 git add -A; git commit -qm candidate
 "$OCR" delegate preview --format json -c HEAD > preview.json
 "$OCR" delegate rule --format json -c HEAD "${names[@]}" > rules.json
