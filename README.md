@@ -29,7 +29,7 @@ bash examples/make_sample_clips.sh samples
 bash qa/clip_qa.sh samples qa_out
 ```
 
-The first line makes a few test clips. The second checks them and puts the results in `qa_out`. Once that makes sense, replace `samples` with your own folder of `.mp4` files. Commands, versions and measured speeds for the other tools are in the [technical notes](TECHNICAL.md).
+The first line makes a few test clips. The second checks them and puts the results in `qa_out`. On retry, choose a new or empty output folder so earlier evidence is preserved. Once that makes sense, replace `samples` with your own folder of `.mp4` files. Commands, versions and measured speeds for the other tools are in the [technical notes](TECHNICAL.md).
 
 ## Good to know before you use it
 
