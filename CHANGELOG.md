@@ -1,8 +1,12 @@
 # 更新紀錄 / Changelog
 
-## 2026-12-26：來源時間定位 / Source-frame timing
+## 2026-12-26：來源時間定位與完整差異 / Source-frame timing and reliable diffs
 - 鏡頭檢查與看圖共用原生影片 PTS 取樣，避免較長音軌、前置延遲、變動影格率或未知片長造成取錯畫格。紀錄實際解出的來源時間與所請時間，不混同模型推理耗時。雲端 Linux 使用極小技術測試訊號驗證；Windows 真實看圖模型仍待本機驗證。
 - Both frame checks sample actual video packet PTS and record the decoded frame's source PTS, not inference duration. Tested on Linux with minimal technical signals; Windows VLM inference remains unverified for this change.
+- 程式審閱同名檔案依輸入序號區隔，避免覆蓋前一個差異；一般檔名行為不變。
+- Incremental review keeps colliding basenames in separate ordered directories instead of silently losing a diff. Non-colliding names stay unchanged.
+- Blender 特效入口在渲染前拒絕無效影格或種子參數，並使用原生 Python 錯誤退出碼，避免未生成畫面卻回報成功。
+- Blender FX rejects invalid frame/seed arguments before rendering and uses the native Python error exit code; the failure was reproduced and corrected with Blender 4.3.2.
 
 ## 2026-12-26：更可靠的續跑與聲音收尾 / Safer retries and sound tails
 - 程式審閱缺 Git 或 OCR 時，先提示缺少的依賴，不建立半成品資料夾。看圖遇到缺格、模型失敗或不完整回答時，回報未完成且不覆蓋先前證據。八音盒單次版本不再從第二次演奏裁取尾音。
