@@ -8,8 +8,8 @@ None of them are included in this repository. Please get each one from its offic
 
 | Used by | Component | License | Official source |
 |---|---|---|---|
-| clip_qa, vlm_sweep | FFmpeg / ffprobe | LGPL-2.1+ / GPL depending on build | https://ffmpeg.org |
-| particle_fx | Blender | GPL-3.0-or-later | https://www.blender.org |
+| clip_qa, vlm_sweep, compositing and muxing notes | FFmpeg / ffprobe | LGPL-2.1+ / GPL depending on build | https://ffmpeg.org |
+| particle_fx, alpha-pass notes | Blender | GPL-3.0-or-later | https://www.blender.org |
 | musicbox_synth | NumPy / SciPy | BSD-3-Clause | https://numpy.org, https://scipy.org |
 | musicbox_synth | python-soundfile (libsndfile) | BSD-3-Clause (LGPL-2.1 libsndfile) | https://github.com/bastibe/python-soundfile |
 | vlm_frame, vlm_sweep | llama.cpp (`llama-mtmd-cli`) | MIT | https://github.com/ggml-org/llama.cpp |
@@ -22,3 +22,8 @@ None of them are included in this repository. Please get each one from its offic
 
 - The default melody in `musicbox_synth.py` is "Stille Nacht" by Franz Xaver Gruber (1818), which is in the public domain.
 - `clip_qa.sh` follows the frame-checking practice that [hiwise/qm-muse-skill](https://github.com/hiwise/qm-muse-skill) kindly shared (MIT; the rea-video derivative is Apache-2.0). Its method also informed honest failure reporting in `vlm_sweep.sh`: missing or failed checks do not count as completed. No upstream code or media was copied.
+
+- [Randy Thom, Designing A Movie For Sound](https://randythom.blog/2017/05/05/designing-a-movie-for-sound/): an artistic reference for treating sound as part of the storytelling. No text, recordings or implementation copied.
+- [Lightricks, LTX Union Control](https://docs.ltx.io/open-source-model/feature-guides/structural-control/union-control/): reference for the depth-guide convention. The Blender data export was tested separately; no LTX weights or gated workflows are distributed here.
+- [ServeurpersoCom/acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp) (MIT): upstream C++ audio IO was exercised directly; its native repaint and model engine are not included or claimed to be deployed in this kit. Thanks also to the ACE Studio and StepFun teams behind ACE-Step.
+- Thanks to the automated GitHub code review for pointing out the Bash 3 compatibility issue; the fix uses Bash's native [conditional matching](https://www.gnu.org/software/bash/manual/html_node/Conditional-Constructs.html).

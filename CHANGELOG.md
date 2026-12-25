@@ -1,5 +1,18 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：保留好鏡頭再局修聲音 / Keep good pictures when fixing sound
+- 整併實際驗證的原生無重編聲畫接回、取樣時間與透明層結束處理經驗；獨立合成訊號的證據與正式製片驗收分開。
+- Added practical notes for preserving original streams, aligning a new lossless sound stem, and handling overlay EOF. The evidence comes from small synthetic exercises, not a finished-film review.
+
+- 新增 Blender 原生 Z pass 至近亮遠暗深度圖的實測資料接縫；不宣稱已驗證 LTX 推理。
+- Added the tested native Blender depth-guide export, without claiming LTX inference has been verified.
+
+- 原生 C++ WAV32 讀寫數值核對，屬局修素材保存實證，不代表整套音樂模型已部署。
+- Verified upstream C++ WAV32 IO on numeric samples, not the full music inference engine.
+
+- GitHub 審查提醒 Bash 3.x 尚不支援大小寫轉換語法，改為暫時啟用原生 nocasematch 並復原，避免首次呼叫即失敗。以 Bash 5.2 相容模式與真 Git 驗證，未宣稱 macOS／Bash 3.2 實測。
+- Removed Bash 4-only case conversion after review. Basename matching temporarily uses nocasematch and restores the prior setting. Tested with Bash 5.2 compatibility mode and real Git, not an actual Bash 3.2 installation.
+
 ## 2026-12-26：來源時間定位與完整差異 / Source-frame timing and reliable diffs
 - 鏡頭檢查與看圖共用原生影片 PTS 取樣，避免較長音軌、前置延遲、變動影格率或未知片長造成取錯畫格。紀錄實際解出的來源時間與所請時間，不混同模型推理耗時。雲端 Linux 使用極小技術測試訊號驗證；Windows 真實看圖模型仍待本機驗證。
 - Both frame checks sample actual video packet PTS and record the decoded frame's source PTS, not inference duration. Tested on Linux with minimal technical signals; Windows VLM inference remains unverified for this change.
