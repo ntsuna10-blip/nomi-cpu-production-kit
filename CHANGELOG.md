@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：打包時檔案仍在寫入也不產生壞包 / Keep packages consistent while files are changing
+- 打包工具原本分次讀取大小、內容與雜湊；檔案若同時被寫入，可能回報成功，還原時卻整包被拒。現在同一次讀取供三者使用，複製時若又變動就停止。複製失敗（例如磁碟已滿）也不再留下固定名稱的 `.part` 擋住之後每次重試。Linux 原生 PowerShell 7.7.1 以臨時實檔重現並驗證（僅調整路徑分隔符號）；未做完整 Windows 打包與還原測試。
+- The packager read size, content and hash separately, so a file being written during packing could give a successful run whose package the restore tool then refused. All three now come from one read, and a later change stops the run. A failed copy, such as a full disk, no longer leaves a fixed-name `.part` file that blocks every retry. Reproduced and tested with real temporary files in PowerShell 7.7.1 on Linux, with only path separators adapted; no complete Windows pack-and-restore test was run.
+
 ## 2026-12-26：還原後核對檔案再續跑 / Verify restored files before resuming
 - 換電腦後不再只靠第一個檔案存在就顯示續跑指令。還原包驗證失敗、打包衝突、缺少工具，或目標檔案遺失、雜湊不符時，先保留待處理狀態。已移動路徑的檔案比對轉換後的雜湊。Linux 上以原生 PowerShell 7.7.1 執行續跑判斷區段，使用臨時實檔驗證九種情況；未重驗完整 Windows 新機還原。
 - The restore tool no longer prints the resume command just because the first file exists. It checks package validity and conflicts, missing tools, and restored file hashes (including remapped files). The resume decision was tested with real temporary files in PowerShell 7.7.1 on Linux; a full Windows restore on another PC remains untested.

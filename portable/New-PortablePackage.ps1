@@ -3,7 +3,8 @@
 Builds or refreshes a small, text-only recovery package from an allowlist. One-way: project -> package.
   plan (default, writes nothing):  pwsh -File New-PortablePackage.ps1 -Config portable.json -Destination X:\my-package
   write:                           add -Apply
-A package file that changed since the last run is reported as a conflict and never overwritten. Nothing is ever deleted.
+A package file that changed since the last run is reported as a conflict and never overwritten. Nothing is ever deleted,
+except this script's own temporary copy when a write fails.
 Models, media and other large assets are indexed (path, size, time) but never copied.
 #>
 [CmdletBinding()]
@@ -61,11 +62,14 @@ function Publish($name,$from,$hash){
  $script:changed+=$name
  if(!$Apply){return $true}
  $parent=[IO.Path]::GetDirectoryName($target);[void][IO.Directory]::CreateDirectory($parent);RejectLink (Get-Item -LiteralPath $parent -Force)
- $part="$target.part"
- [IO.File]::Copy($from,$part,$false)
- if((Sha $part) -cne $hash){throw "Source changed while copying: $name"}
- if($has -and (Sha $target) -cne $remote){throw "Package changed while copying: $name"}
- [IO.File]::Move($part,$target,$has)
+ # A new name each time, removed on failure: a leftover from an interrupted run must not block the next one.
+ $part="$target.$([guid]::NewGuid().ToString('N')).part"
+ try{
+  [IO.File]::Copy($from,$part,$false)
+  if((Sha $part) -cne $hash){throw "Source changed while copying: $name"}
+  if($has -and (Sha $target) -cne $remote){throw "Package changed while copying: $name"}
+  [IO.File]::Move($part,$target,$has)
+ }finally{try{[IO.File]::Delete($part)}catch{Write-Warning "Could not remove temporary file: $part"}}
  if((Sha $target) -cne $hash){throw "Read-back differs: $name"}
  $state[$key]=$hash;$true
 }
@@ -76,12 +80,14 @@ try{
   $p=Join-Path $source $r;$i=Get-Item -LiteralPath $p -Force
   if(@($skip|Where-Object {$r -match $_}).Count){continue}
   if([IO.Path]::GetExtension($r) -notin $ext -or $i.Length -gt $max){$excluded+="$r (type or size)";continue}
-  RejectLink $i;$text=[IO.File]::ReadAllText($p)
+  RejectLink $i
+  # One read for the secret check, size and hash, so the manifest cannot mix two versions of a file that is still being written.
+  $raw=[IO.MemoryStream]::new([IO.File]::ReadAllBytes($p));$text=[IO.StreamReader]::new($raw).ReadToEnd();$raw.Position=0
   if($text.Contains([char]0)){$excluded+="$r (binary)";continue}
   if(@($deny|Where-Object {$text -cmatch $_}).Count){$excluded+="$r (possible secret or private data)";continue}
-  $h=Sha $p;if(!(Publish "files/$r" $p $h)){continue}
+  $h=(Get-FileHash -InputStream $raw -Algorithm SHA256).Hash.ToLowerInvariant();if(!(Publish "files/$r" $p $h)){continue}
   if($r -match '(?i)\.(?:ps1|psm1|py|sh|js|ts)$'){foreach($m in [regex]::Matches($text,'(?i)(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])')){[void]$pins.Add($m.Value)}}
-  $items+=[pscustomobject]@{path=$r;bytes=$i.Length;sha256=$h;mtimeUtc=$i.LastWriteTimeUtc.ToString('o');mentionsRoot=($text -match "(?i)(?:$rootRx)(?![A-Za-z0-9_-])")}
+  $items+=[pscustomobject]@{path=$r;bytes=$raw.Length;sha256=$h;mtimeUtc=$i.LastWriteTimeUtc.ToString('o');mentionsRoot=($text -match "(?i)(?:$rootRx)(?![A-Za-z0-9_-])")}
  }
  $files=@(foreach($i in $items){
   # map: rewrite when the root moves; pinned: another script checks its hash, so it cannot be rewritten; record: history, left as is
