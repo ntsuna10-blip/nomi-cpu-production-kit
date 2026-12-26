@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：看圖批次接受 Linux 原生工具 / Let the VLM sweep use native Linux tools
+- 沒有 `cygpath` 的 Linux 現在可用已安裝的原生 PowerShell 7 與 `llama-mtmd-cli`，直接使用 POSIX 路徑；寫任何輸出前先檢查執行檔與模型檔。Windows Git Bash 仍走 `cygpath`，轉換失敗會停止。WSL 裡的 Windows `.exe` 會被拒絕。只用合成短片、真 FFmpeg 與 PowerShell/cygpath/llama 替身檢查；未跑真 PowerShell、模型、WSL 或 Windows。
+- Linux without `cygpath` can now use already installed native PowerShell 7 and `llama-mtmd-cli` with POSIX paths; executables and model files are checked before any output. Windows Git Bash still uses `cygpath`, and a failed translation now stops the run. Windows `.exe` tools inside WSL are refused. Checked with a synthetic clip, real FFmpeg and PowerShell/cygpath/llama mocks; no real PowerShell, model, WSL or Windows run.
+
 ## 2026-12-26：未修改畫面也要核對幾何 / Check frame geometry as well as pixel hashes
 - 相同原始位元組和時間戳不代表畫面相同：平色畫格 32×16 與 16×32 的雜湊可以完全一樣；相同大小但不同像素長寬比也一樣。現在局部畫面比對同時核對 FFmpeg 回報的解碼尺寸與像素長寬比，既有時間戳、雜湊和 TSV 欄位不變。Linux FFmpeg 7.1.6 的三組平色合成素材實測：相同畫面通過，尺寸或像素長寬比不同均拒絕。不代表已完整感知畫面、色彩或聲音。
 - Identical decoded bytes and timestamps need not mean the same picture. A flat 32×16 frame and a flat 16×32 frame can have the same hash, as can different sample aspect ratios at the same frame size. The optional retained-frame comparison now checks the decoded dimensions and sample aspect ratio reported by FFmpeg, without changing its existing timestamp, hash or TSV fields. Three small synthetic flat-color fixtures in Linux FFmpeg 7.1.6 passed the same-frame case and rejected both geometry mismatches. This does not establish complete visual, color or audio equivalence.
