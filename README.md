@@ -2,42 +2,21 @@
 
 [繁體中文](README.zh-TW.md) | [Technical notes](TECHNICAL.md) | [Picking up a ComfyUI job after a disconnect](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
 
-**今天誰顧店 (Who's Minding the Shop?)** is a personal AI-native film studio: a little place where AI minds the shop.
+**今天誰顧店 (Who's Minding the Shop?)** is my personal AI-native film studio. I make original short films about ordinary life meeting the impossible: characters with their own ideas, natural conversations, expressive movement, and pictures and sounds that tell a story together.
 
-I care most about telling good stories, making characters feel alive, finding surprising ways to put images and sound together, and enjoying the act of creation. I set the direction and make important artistic decisions; ChatGPT, as the AI lead director, coordinates autonomous production work and chooses among different models, creative specialties, and local or cloud computing resources as the work needs them. This is the creative idea and direction behind the studio, not a claim that every part of the process is already fully autonomous.
+I set the creative direction, and ChatGPT acts as the AI lead director and production coordinator. I want the AI to explore and make artistic choices, not simply follow a fixed recipe. The aim is to make films worth watching; the technology is there to help, not to define the art.
 
-These small CPU tools are one shareable part of the studio. When the graphics card is busy with the next shot, there is still plenty to do: check clips that just finished, make a bit of sound, or prepare snow and light to lay over the picture. We hope they save you some repeated checking and redoing too.
+This repository shares a small, independent collection of open-source CPU tools developed during that work. They help check generated footage, preserve useful parts during a repair, create simple effects and sounds, and recover interrupted jobs while the graphics card is busy. Start with the example below. You do not need the private studio system to use these tools.
 
-This is v0.1.1, an experimental release. Plenty is still untested, and we say so below.
+The latest published release is v0.1.1, experimental. See the technical notes for what has been tested.
 
 ## The bigger workflow, and where this kit fits
 
-My aim is to build a personal, AI-native way of making original films, not another fixed production pipeline or a replacement for a video editor. ChatGPT serves as the lead director and production coordinator: it works on story, characters, performances, visual language and sound, chooses tools, delegates independent tasks, responds to actual results, and decides what really needs repair. General-purpose reasoning models, audiovisual understanding models and dedicated image, video, speech, sound and music generators each contribute different capabilities. Native command-line tools and APIs connect work where they make sense; a graphical interface or workstation remains an optional, useful way for a human to interact with them. These are capabilities, not mandatory production stages.
+A promising image, a performance or a sound can change a story for the better. We explore candidates, keep the good parts, and repair the specific problem rather than regenerate everything. Natural acting, smooth motion and a complete sound-on viewing experience matter more than a model's name or a score. The five creative capabilities — story, visual design, moving images, sound and editing — can work together in any useful order.
 
-I work with a local RTX 5070 (12 GB VRAM), Ryzen 7 7700 and 64 GB RAM. Local execution is valuable for private material, low-latency interaction and keeping a useful model resident when resources allow; it cannot remove hardware limits. I also use different cloud environments available through my existing ChatGPT/Codex, Claude and Gemini/Antigravity subscriptions or lawful free resources. An API offers model calls, not necessarily an independent computer. Cloud agent and notebook environments have different compute, quota, network, storage and lifetime constraints; higher-memory GPUs in Colab are an on-demand possibility, not guaranteed or demonstrated by this repository. Access and eligibility determine what can actually be used.
+Local computers and cloud services complement each other. We use native tools and APIs where they fit, reuse compatible weights and intermediate results, keep models available for related batches, prepare the next task while the current one runs, and check actual results before retrying an interrupted job. Larger or higher-precision models are worth exploring when genuine artistic gains justify the resources. Cloud hardware and quota are not guaranteed.
 
-The engineering direction is to choose computation at the right scale: reuse compatible model weights and intermediate results, keep useful resources resident or prefetch where supported, release them when appropriate, and redo only affected portions of a shot, soundtrack or edit. Prefer mature native features over new infrastructure. This is intended to free more attention for storytelling, character performance and audiovisual artistry; it is not a measured speed or cost claim.
-
-The broader working system includes private integrations and experiments that are not distributed here. The public CPU kit is a small, independent, legally shareable subset: its actual checks and limits are documented below and in the technical notes. It does not ship the director, the whole production system, GPU pipelines, complete cloud-agent integrations, models or private materials. Not every direction above has been implemented or validated, and this release does not establish GPU generation quality, artistic acceptance of a complete film, successful deployment on a new PC, or end-to-end cost or speed improvements.
-
-## How Does AI Make a Film? — season-one technical reading guide
-
-Updated 2026-12-26. The series is planned, not released. These twelve topics point to existing public examples or original documentation; this is a reading guide, not a mandatory production pipeline or a claim that this CPU kit implements the entire studio.
-
-| Topic | Where to start and what is established |
-|---|---|
-| 01 — AI lead direction and creative choices | **Public example:** [The Last Star production notes](examples/last-star-production.md). A concrete example of choosing and recutting material, not proof of full autonomy. |
-| 02 — Working within 12 GB VRAM | **Design direction:** [Basalt configuration](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md) and [Diffusers memory documentation](https://huggingface.co/docs/diffusers/optimization/memory). Quantization and offloading are alternatives with trade-offs, not GPU results from this kit. |
-| 03 — Choosing models and precision by task | **Design direction:** [Diffusers quantization guide](https://huggingface.co/docs/diffusers/quantization/overview). Match quality, task, and actual hardware; a larger model is not automatically better. |
-| 04 — Staged audiovisual generation and joint latent models | **Upstream direction:** [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3) and [Tela CLI](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md). Upstream stages and native options are version-specific; the CPU kit is not an H3 engine and has not verified this GPU pathway. |
-| 05 — Rolling prefetch and moving fewer bytes | **Design direction:** [Hugging Face Hub cache](https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache) and [Diffusers memory guidance](https://huggingface.co/docs/diffusers/optimization/memory). Reuse valid data, avoid unnecessary transfers; no measured end-to-end speedup claimed. |
-| 06 — Local and cloud computing together | **Direction and resource limits:** [Google Colab resource FAQ](https://research.google.com/colaboratory/faq.html). Model API calls are distinct from independent VMs; compute units, accelerator availability, timeouts and network matter. No guaranteed cloud GPU. |
-| 07 — Model residency and compatible batches | **Design direction:** [ComfyUI server routes](https://github.com/Comfy-Org/docs/blob/main/development/comfyui-server/comms_routes.mdx). Reuse compatible resident resources and native queue/history information; a multi-season or large-scale run is untested. |
-| 08 — Local repair and retaining the untouched picture | **Reusable CPU tool:** [Technical notes, retained-frame checks](TECHNICAL.md#checking-a-retained-picture-after-a-cut-or-concatenation). Pixel hashes, PTS and decoded geometry are bounded technical evidence, not whole-film equivalence. |
-| 09 — Spotting defects and fixing root causes | **Reusable CPU example:** [Changelog](CHANGELOG.md) and [clip QA limitations](TECHNICAL.md#known-limitations). Native FFmpeg decoding failures must not silently pass; the checks cannot judge an entire film. |
-| 10 — Delegating models and tools | **Reusable CPU example:** [Technical notes](TECHNICAL.md#what-each-tool-does), including the local VLM sweep. Real inference was tested on Windows; Linux paths were checked with stand-ins only. No general-purpose agent orchestrator is distributed. |
-| 11 — Native tools and recovering interrupted jobs | **Reusable notes and tools:** [ComfyUI recovery](COMFYUI-RESUME.md) and [portable package](portable/README.md). Check actual state before resubmitting; a full migration to another PC remains untested. |
-| 12 — Sound, picture, and watching the whole film | **Public example and reusable CPU tools:** [The Last Star](examples/last-star-production.md) and [sound/retained-shot notes](TECHNICAL.md#keeping-a-finished-shot-while-fixing-its-sound-or-effects). Audio alignment checks and the music-box tool support creation; listening and watching a complete film still matter. |
+These are the broader studio's working principles and ongoing development directions, not features all delivered by this repository. This kit neither includes the full production system nor distributes models, private footage, scripts or credentials. It is not an official NOMI product; NOMI is third-party software used independently in the broader workflow. The kit's measured results and limitations remain in the technical notes.
 
 ## What it can help with
 
@@ -81,6 +60,25 @@ The first line makes a few test clips. The second checks them and puts the resul
 ## A film we made
 
 [The Last Star](https://youtube.com/shorts/8C7kJkRnIMw) is a Christmas short. We also wrote down [how it was made](examples/last-star-production.md) (in Traditional Chinese): the tools, the clips we left out, and the recut we did after noticing that the story needed more time.
+
+## How Does AI Make a Film? — season-one technical reading guide
+
+Updated 2026-12-26. The series is planned, not released. These twelve topics point to existing public examples or original documentation; this is a reading guide, not a mandatory production pipeline or a claim that this CPU kit implements the entire studio.
+
+| Topic | Where to start and what is established |
+|---|---|
+| 01 — AI lead direction and creative choices | **Public example:** [The Last Star production notes](examples/last-star-production.md). A concrete example of choosing and recutting material, not proof of full autonomy. |
+| 02 — Working within 12 GB VRAM | **Design direction:** [Basalt configuration](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md) and [Diffusers memory documentation](https://huggingface.co/docs/diffusers/optimization/memory). Quantization and offloading are alternatives with trade-offs, not GPU results from this kit. |
+| 03 — Choosing models and precision by task | **Design direction:** [Diffusers quantization guide](https://huggingface.co/docs/diffusers/quantization/overview). Match quality, task, and actual hardware; a larger model is not automatically better. |
+| 04 — Staged audiovisual generation and joint latent models | **Upstream direction:** [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3) and [Tela CLI](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md). Upstream stages and native options are version-specific; the CPU kit is not an H3 engine and has not verified this GPU pathway. |
+| 05 — Rolling prefetch and moving fewer bytes | **Design direction:** [Hugging Face Hub cache](https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache) and [Diffusers memory guidance](https://huggingface.co/docs/diffusers/optimization/memory). Reuse valid data, avoid unnecessary transfers; no measured end-to-end speedup claimed. |
+| 06 — Local and cloud computing together | **Direction and resource limits:** [Google Colab resource FAQ](https://research.google.com/colaboratory/faq.html). Model API calls are distinct from independent VMs; compute units, accelerator availability, timeouts and network matter. No guaranteed cloud GPU. |
+| 07 — Model residency and compatible batches | **Design direction:** [ComfyUI server routes](https://github.com/Comfy-Org/docs/blob/main/development/comfyui-server/comms_routes.mdx). Reuse compatible resident resources and native queue/history information; a multi-season or large-scale run is untested. |
+| 08 — Local repair and retaining the untouched picture | **Reusable CPU tool:** [Technical notes, retained-frame checks](TECHNICAL.md#checking-a-retained-picture-after-a-cut-or-concatenation). Pixel hashes, PTS and decoded geometry are bounded technical evidence, not whole-film equivalence. |
+| 09 — Spotting defects and fixing root causes | **Reusable CPU example:** [Changelog](CHANGELOG.md) and [clip QA limitations](TECHNICAL.md#known-limitations). Native FFmpeg decoding failures must not silently pass; the checks cannot judge an entire film. |
+| 10 — Delegating models and tools | **Reusable CPU example:** [Technical notes](TECHNICAL.md#what-each-tool-does), including the local VLM sweep. Real inference was tested on Windows; Linux paths were checked with stand-ins only. No general-purpose agent orchestrator is distributed. |
+| 11 — Native tools and recovering interrupted jobs | **Reusable notes and tools:** [ComfyUI recovery](COMFYUI-RESUME.md) and [portable package](portable/README.md). Check actual state before resubmitting; a full migration to another PC remains untested. |
+| 12 — Sound, picture, and watching the whole film | **Public example and reusable CPU tools:** [The Last Star](examples/last-star-production.md) and [sound/retained-shot notes](TECHNICAL.md#keeping-a-finished-shot-while-fixing-its-sound-or-effects). Audio alignment checks and the music-box tool support creation; listening and watching a complete film still matter. |
 
 ## How you may use it
 
