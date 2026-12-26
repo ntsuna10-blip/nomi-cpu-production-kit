@@ -8,6 +8,16 @@ These are small tools from the personal AI short-film workflow of Hongda. They r
 
 This is v0.1.1, an experimental release. Plenty is still untested, and we say so below.
 
+## The bigger workflow, and where this kit fits
+
+My aim is to build a personal, AI-native way of making original films, not another fixed production pipeline or a replacement for a video editor. ChatGPT serves as the lead director and production coordinator: it works on story, characters, performances, visual language and sound, chooses tools, delegates independent tasks, responds to actual results, and decides what really needs repair. General-purpose reasoning models, audiovisual understanding models and dedicated image, video, speech, sound and music generators each contribute different capabilities. Native command-line tools and APIs connect work where they make sense; a graphical interface or workstation remains an optional, useful way for a human to interact with them. These are capabilities, not mandatory production stages.
+
+I work with a local RTX 5070 (12 GB VRAM), Ryzen 7 7700 and 64 GB RAM. Local execution is valuable for private material, low-latency interaction and keeping a useful model resident when resources allow; it cannot remove hardware limits. I also use different cloud environments available through my existing ChatGPT/Codex, Claude and Gemini/Antigravity subscriptions or lawful free resources. An API offers model calls, not necessarily an independent computer. Cloud agent and notebook environments have different compute, quota, network, storage and lifetime constraints; higher-memory GPUs in Colab are an on-demand possibility, not guaranteed or demonstrated by this repository. Access and eligibility determine what can actually be used.
+
+The engineering direction is to choose computation at the right scale: reuse compatible model weights and intermediate results, keep useful resources resident or prefetch where supported, release them when appropriate, and redo only affected portions of a shot, soundtrack or edit. Prefer mature native features over new infrastructure. This is intended to free more attention for storytelling, character performance and audiovisual artistry; it is not a measured speed or cost claim.
+
+The broader working system includes private integrations and experiments that are not distributed here. The public CPU kit is a small, independent, legally shareable subset: its actual checks and limits are documented below and in the technical notes. It does not ship the director, the whole production system, GPU pipelines, complete cloud-agent integrations, models or private materials. Not every direction above has been implemented or validated, and this release does not establish GPU generation quality, artistic acceptance of a complete film, successful deployment on a new PC, or end-to-end cost or speed improvements.
+
 ## What it can help with
 
 | If this sounds familiar | Try this |
