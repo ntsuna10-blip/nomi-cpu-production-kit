@@ -1,8 +1,12 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：只把已檢查的內容寫入同步目錄 / Write only the checked snapshot
+- 接續前項修復：原檔若在掃描後改變，不能先把未檢查內容放進同步目錄的暫存檔，再靠雜湊攔住。現在直接用同一份已掃描、計算雜湊及核對實際大小的位元組寫入唯一暫存檔；保留原有衝突保護、讀回驗證及失敗清理。這是已讀快照，而非宣稱原檔從未變動。本機 Windows PowerShell 以合成臨時檔驗證；不代表另一台 Windows 電腦完整打包與還原已實測。
+- Follow-up: a source could change after scanning, so writing it again into a synchronized folder before checking its hash was not safe. Only the same checked byte snapshot is now written to a unique, exclusively created temporary file, with its actual size checked; conflict handling, read-back verification and cleanup remain. This is a coherent snapshot, not a guarantee that the live source never changed. Tested using synthetic temporary files in native Windows PowerShell, not a complete transfer-and-restore on another PC.
+
 ## 2026-12-26：打包時檔案仍在寫入也不產生壞包 / Keep packages consistent while files are changing
-- 打包工具原本分次讀取大小、內容與雜湊；檔案若同時被寫入，可能回報成功，還原時卻整包被拒。現在同一次讀取供三者使用，複製時若又變動就停止。複製失敗（例如磁碟已滿）也不再留下固定名稱的 `.part` 擋住之後每次重試。Linux 原生 PowerShell 7.7.1 以臨時實檔重現並驗證（僅調整路徑分隔符號）；未做完整 Windows 打包與還原測試。
-- The packager read size, content and hash separately, so a file being written during packing could give a successful run whose package the restore tool then refused. All three now come from one read, and a later change stops the run. A failed copy, such as a full disk, no longer leaves a fixed-name `.part` file that blocks every retry. Reproduced and tested with real temporary files in PowerShell 7.7.1 on Linux, with only path separators adapted; no complete Windows pack-and-restore test was run.
+- 打包工具原本分次讀取大小、內容與雜湊；檔案若同時被寫入，可能回報成功，還原時卻整包被拒。Claude 的修復先讓大小、內容與雜湊來自同一次讀取，後續比對複製結果，避免交付損壞的包。複製失敗（例如磁碟已滿）也不再留下固定名稱的 `.part` 擋住之後每次重試。Linux 原生 PowerShell 7.7.1 以臨時實檔重現並驗證（僅調整路徑分隔符號）；未做完整 Windows 打包與還原測試。
+- The packager read size, content and hash separately, so a file being written during packing could give a successful run whose package the restore tool then refused. The Claude fix first used one read for all three and checked the copied result, preventing a corrupt package from being delivered. A failed copy, such as a full disk, no longer leaves a fixed-name `.part` file that blocks every retry. Reproduced and tested with real temporary files in PowerShell 7.7.1 on Linux, with only path separators adapted; no complete Windows pack-and-restore test was run.
 
 ## 2026-12-26：還原後核對檔案再續跑 / Verify restored files before resuming
 - 換電腦後不再只靠第一個檔案存在就顯示續跑指令。還原包驗證失敗、打包衝突、缺少工具，或目標檔案遺失、雜湊不符時，先保留待處理狀態。已移動路徑的檔案比對轉換後的雜湊。Linux 上以原生 PowerShell 7.7.1 執行續跑判斷區段，使用臨時實檔驗證九種情況；未重驗完整 Windows 新機還原。

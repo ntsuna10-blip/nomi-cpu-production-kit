@@ -50,7 +50,7 @@ $skip=@($c.exclude|Where-Object {$_}|ForEach-Object {GlobRegex $_});$verbatim=@(
 $statePath="$Config.state.json";$state=@{}
 if(Test-Path -LiteralPath $statePath){$state=Get-Content -LiteralPath $statePath -Raw|ConvertFrom-Json -AsHashtable}
 $changed=@();$conflict=@();$excluded=@();$same=0
-function Publish($name,$from,$hash){
+function Publish($name,$from,$hash,[byte[]]$snapshot){
  $target=[IO.Path]::GetFullPath((Join-Path $Destination $name));$key="$Destination|$name"
  if(!$target.StartsWith($Destination+'\','OrdinalIgnoreCase')){throw "Unsafe path: $name"}
  $has=Test-Path -LiteralPath $target
@@ -64,12 +64,19 @@ function Publish($name,$from,$hash){
  $parent=[IO.Path]::GetDirectoryName($target);[void][IO.Directory]::CreateDirectory($parent);RejectLink (Get-Item -LiteralPath $parent -Force)
  # A new name each time, removed on failure: a leftover from an interrupted run must not block the next one.
  $part="$target.$([guid]::NewGuid().ToString('N')).part"
+ $created=$false
  try{
-  [IO.File]::Copy($from,$part,$false)
+  # Only release checked snapshot bytes into the destination. A unique
+  # CreateNew stream also means a collision cannot overwrite another file.
+  $out=[IO.File]::Open($part,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);$created=$true
+  try{
+   if($null -ne $snapshot){$out.Write($snapshot,0,$snapshot.Length)}
+   else{$inputFile=[IO.File]::OpenRead($from);try{$inputFile.CopyTo($out)}finally{$inputFile.Dispose()}}
+  }finally{$out.Dispose()}
   if((Sha $part) -cne $hash){throw "Source changed while copying: $name"}
   if($has -and (Sha $target) -cne $remote){throw "Package changed while copying: $name"}
   [IO.File]::Move($part,$target,$has)
- }finally{try{[IO.File]::Delete($part)}catch{Write-Warning "Could not remove temporary file: $part"}}
+ }finally{if($created){try{[IO.File]::Delete($part)}catch{Write-Warning "Could not remove temporary file: $part"}}}
  if((Sha $target) -cne $hash){throw "Read-back differs: $name"}
  $state[$key]=$hash;$true
 }
@@ -81,13 +88,20 @@ try{
   if(@($skip|Where-Object {$r -match $_}).Count){continue}
   if([IO.Path]::GetExtension($r) -notin $ext -or $i.Length -gt $max){$excluded+="$r (type or size)";continue}
   RejectLink $i
-  # One read for the secret check, size and hash, so the manifest cannot mix two versions of a file that is still being written.
-  $raw=[IO.MemoryStream]::new([IO.File]::ReadAllBytes($p));$text=[IO.StreamReader]::new($raw).ReadToEnd();$raw.Position=0
-  if($text.Contains([char]0)){$excluded+="$r (binary)";continue}
-  if(@($deny|Where-Object {$text -cmatch $_}).Count){$excluded+="$r (possible secret or private data)";continue}
-  $h=(Get-FileHash -InputStream $raw -Algorithm SHA256).Hash.ToLowerInvariant();if(!(Publish "files/$r" $p $h)){continue}
+  # Scan, count, hash and publish one snapshot. The live source can change
+  # after this read; its new unscanned bytes must never enter the package.
+  $bytes=[IO.File]::ReadAllBytes($p)
+  if($bytes.LongLength -gt $max){$excluded+="$r (type or size)";continue}
+  $raw=[IO.MemoryStream]::new($bytes);$reader=[IO.StreamReader]::new($raw)
+  try{
+   $text=$reader.ReadToEnd();$raw.Position=0
+   if($text.Contains([char]0)){$excluded+="$r (binary)";continue}
+   if(@($deny|Where-Object {$text -cmatch $_}).Count){$excluded+="$r (possible secret or private data)";continue}
+   $h=(Get-FileHash -InputStream $raw -Algorithm SHA256).Hash.ToLowerInvariant()
+  }finally{$reader.Dispose()}
+  if(!(Publish "files/$r" $p $h $bytes)){continue}
   if($r -match '(?i)\.(?:ps1|psm1|py|sh|js|ts)$'){foreach($m in [regex]::Matches($text,'(?i)(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])')){[void]$pins.Add($m.Value)}}
-  $items+=[pscustomobject]@{path=$r;bytes=$raw.Length;sha256=$h;mtimeUtc=$i.LastWriteTimeUtc.ToString('o');mentionsRoot=($text -match "(?i)(?:$rootRx)(?![A-Za-z0-9_-])")}
+  $items+=[pscustomobject]@{path=$r;bytes=$bytes.LongLength;sha256=$h;mtimeUtc=$i.LastWriteTimeUtc.ToString('o');mentionsRoot=($text -match "(?i)(?:$rootRx)(?![A-Za-z0-9_-])")}
  }
  $files=@(foreach($i in $items){
   # map: rewrite when the root moves; pinned: another script checks its hash, so it cannot be rewritten; record: history, left as is
