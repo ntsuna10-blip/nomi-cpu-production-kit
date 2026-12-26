@@ -20,6 +20,25 @@
 
 整套個人製片體系還有不對外公開的現役整合與探索項目。本庫只是其中獨立、可合法公開的 CPU 工具子集；已實測功能及限制以本文下方和技術說明為準。不包含完整導演、私人製片體系、GPU 生成流程、完整雲端代理整合、模型或私人素材。上述發展方向不代表均已落地或驗證，也不能用此版本證明 GPU 生成品質、完整影片藝術驗收、新電腦實際部署或端到端成本與速度提升。
 
+## 《AI 是怎麼拍電影的？》首季技術索引
+
+更新：2026-12-26。首季規劃中，影集尚未發布。以下十二個主題連到現有公開實例、工具或原作者文件，方便按需查讀，不是固定製片流程，也不代表 CPU 工具包已實作整套工作室。
+
+| 主題 | 從哪裡開始、目前的證據界線 |
+|---|---|
+| 01｜AI 總導演與創作決策 | **公開實例：** [《最後一顆星》製作紀錄](examples/last-star-production.md)。實際選材、重剪的例子，不代表全程已自主。 |
+| 02｜在 12GB 顯存內工作 | **發展方向：** [Basalt 原作者設定文件](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md)、[Diffusers 記憶體最佳化](https://huggingface.co/docs/diffusers/optimization/memory)。量化與卸載各有取捨，不是本庫的 GPU 實測。 |
+| 03｜按任務與品質選擇模型、精度 | **發展方向：** [Diffusers 量化指南](https://huggingface.co/docs/diffusers/quantization/overview)。依成果品質、任務及實際硬體選擇，不以模型越大越好。 |
+| 04｜分階段 H3 與聲畫共同潛空間 | **上游發展方向：** [MiniMax H3 原作者](https://github.com/MiniMax-AI/MiniMax-H3)、[Tela 原生 CLI](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)。上游模組和原生參數須依版本使用；本庫不是 H3 引擎，此 GPU 路線未在本庫驗證。 |
+| 05｜滾動預取與減少資料搬運 | **發展方向：** [Hugging Face Hub 快取](https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache)、[Diffusers 記憶體指南](https://huggingface.co/docs/diffusers/optimization/memory)。復用相容資料、避免無效傳輸，尚無整體加速量測。 |
+| 06｜本機與雲端協同 | **方向及資源限制：** [Google Colab 資源 FAQ](https://research.google.com/colaboratory/faq.html)。模型 API 與獨立 VM 不同，CU、硬體供應、時間限制及網路須按實際狀態判斷，不保證取得雲端 GPU。 |
+| 07｜模型駐留與相容批次 | **發展方向：** [ComfyUI 原生伺服器 API](https://github.com/Comfy-Org/docs/blob/main/development/comfyui-server/comms_routes.mdx)。復用相容駐留資源及原生佇列、歷史狀態；跨數十集規模尚未實測。 |
+| 08｜局部退修與保留未修改畫面 | **可復用 CPU 工具：** [保留畫格核對](TECHNICAL.md#checking-a-retained-picture-after-a-cut-or-concatenation)。原始像素雜湊、PTS、解碼幾何是有限技術證據，不代表全片一致。 |
+| 09｜主動發現異常與根因修復 | **可復用 CPU 實例：** [更新紀錄](CHANGELOG.md)、[鏡頭檢查限制](TECHNICAL.md#known-limitations)。不要讓 FFmpeg 解碼失敗誤報成功；檢查不能代替全部觀影。 |
+| 10｜模型與工具委派 | **可復用 CPU 實例：** [技術說明中的本機 VLM sweep](TECHNICAL.md#what-each-tool-does)。Windows 真模型已測，Linux 路徑只以替身測試；本庫不包含通用代理調度器。 |
+| 11｜原生工具與中斷安全接續 | **可復用筆記與工具：** [ComfyUI 斷線續作](COMFYUI-RESUME.md#繁體中文)、[可攜工具](portable/README.md#繁體中文)。重送前先核對實際狀態；另一台新電腦完整搬遷尚未實測。 |
+| 12｜聲畫融合與完整觀影 | **公開實例及可復用 CPU 工具：** [《最後一顆星》](examples/last-star-production.md)、[聲音與保留畫面說明](TECHNICAL.md#keeping-a-finished-shot-while-fixing-its-sound-or-effects)。音訊對齊與八音盒工具是創作輔助，仍需用耳朵與完整觀影判斷作品。 |
+
 ## 它可以幫你什麼
 
 | 你可能遇到的狀況 | 可以試試 |
