@@ -60,6 +60,13 @@ bash examples/make_sample_clips.sh samples
 bash qa/clip_qa.sh samples qa_out
 ```
 
+If Git Bash cannot find `ffmpeg` or `ffprobe` on `PATH`, use these commands instead. Replace the example paths with your installed executables. The sample generator uses only `FF`. Clip QA and `qa/vlm_sweep.sh` accept both `FF` and `FP` for a single invocation.
+
+```bash
+FF='/c/Program Files/FFmpeg/bin/ffmpeg.exe' bash examples/make_sample_clips.sh samples
+FF='/c/Program Files/FFmpeg/bin/ffmpeg.exe' FP='/c/Program Files/FFmpeg/bin/ffprobe.exe' bash qa/clip_qa.sh samples qa_out
+```
+
 The first line makes a few test clips. The second checks them and puts the results in `qa_out`. On retry, choose a new or empty output folder so earlier evidence is preserved. Once that makes sense, replace `samples` with your own folder of `.mp4` files. Commands, versions and measured speeds for the other tools are in the [technical notes](TECHNICAL.md).
 
 ## Good to know before you use it

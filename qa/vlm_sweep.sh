@@ -7,11 +7,11 @@ shopt -s nullglob
 die() { echo "vlm_sweep: $*" >&2; exit 2; }
 # cygpath = the tested Windows route. Without it only Linux is accepted, with POSIX paths and native tools.
 PY=python
+if ! command -v python >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then PY=python3; fi
 if command -v cygpath >/dev/null 2>&1; then
   route=windows
 elif [[ "$(uname -s)" = Linux ]]; then
   route=linux
-  command -v python >/dev/null 2>&1 || PY=python3
 else
   die "cygpath not found; without it only Linux with native PowerShell 7 is supported"
 fi
