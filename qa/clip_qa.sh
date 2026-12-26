@@ -5,7 +5,7 @@
 #   per clip: ffprobe spec | ffmpeg scdet in-shot cut (each clip should be ONE shot; a hit = reference leak / jump) |
 #   first/mid/last frames strip (judge end state, props, costume continuity by eye)
 #   frame_refs_tsv (optional): compare decoded-frame SHA-256 of unmodified regions against their original clips;
-#   a hash mismatch fails with exit 2 even if PTS and full decode are clean.
+#   differing decoded dimensions/SAR or hashes fail with exit 2 even if PTS and full decode are clean.
 set -euo pipefail
 (( $# >= 2 && $# <= 4 )) || { echo "usage: bash clip_qa.sh <clips_dir> <new_or_empty_out_dir> [shots_tsv] [frame_refs_tsv]" >&2; exit 2; }
 C="$1"; O="$2"; M="${3:-}"; R="${4:-}"
@@ -67,23 +67,28 @@ for f in "$@"; do
     while IFS=$'\t' read -r rorig ros rcs rdur; do
       [ -n "$rorig" ] || continue
       rdur=${rdur%$'\r'}
-      oh=$(video_frame_hashes "$rorig" "$ros" "$rdur") ||
+      oh=$(video_frame_hashes "$rorig" "$ros" "$rdur" geometry) ||
         { rc=$?; printf 'clip_qa: frame hash extraction failed for %s from %s\n' "$id" "$rorig" >&2; exit "$rc"; }
-      ch=$(video_frame_hashes "$f" "$rcs" "$rdur") ||
+      ch=$(video_frame_hashes "$f" "$rcs" "$rdur" geometry) ||
         { rc=$?; printf 'clip_qa: frame hash extraction failed for %s (%s)\n' "$id" "$f" >&2; exit "$rc"; }
       printf '%s\n' "$oh" > "$frames/ref.hash"
       printf '%s\n' "$ch" > "$frames/clip.hash"
       summary=$(awk -F'\t' '
-        FNR==NR{n++;rp[n]=$1;rh[n]=$2;next}
-        {m++;cp[m]=$1;chh[m]=$2}
+        FNR==NR{n++;rp[n]=$1;rh[n]=$2;rg[n]=$3;next}
+        {m++;cp[m]=$1;chh[m]=$2;cg[m]=$3}
         END{
-          bad=(n!=m);bp="-";bc="-";oh="-";ch="-"
+          bad=(n!=m);bp="-";bc="-";oh="-";ch="-";og="-";ng="-"
           for(i=1;i<=(n<m?n:m);i++){
-            if(rp[i]!=cp[i]||rh[i]!=chh[i]){bad=1;bp=rp[i];bc=cp[i];oh=rh[i];ch=chh[i];break}
+            if(rp[i]!=cp[i]||rh[i]!=chh[i]||rg[i]!=cg[i]){
+              bad=1;bp=rp[i];bc=cp[i];oh=rh[i];ch=chh[i];og=rg[i];ng=cg[i];break
+            }
           }
-          printf "%d\t%d\t%s\t%s\t%s\t%s\t%s\n",n,m,(bad?"FAIL":"PASS"),bp,bc,oh,ch
+          printf "%d\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",n,m,(bad?"FAIL":"PASS"),bp,bc,oh,ch,og,ng
         }' "$frames/ref.hash" "$frames/clip.hash")
-      IFS=$'\t' read -r no nc result ompts cmpts ohash chash <<<"$summary"
+      IFS=$'\t' read -r no nc result ompts cmpts ohash chash ogeom cgeom <<<"$summary"
+      if [ "$ogeom" != "$cgeom" ]; then
+        printf 'FRAME GEOMETRY MISMATCH: %s original=%s clip=%s\n' "$id" "$ogeom" "$cgeom" >&2
+      fi
       printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$rorig" "$ros" "$rcs" "$rdur" "$no" "$nc" "$result" "$ompts" "$cmpts" "$ohash" "$chash" >> "$O/frame_hash.tsv"
       [ "$result" = PASS ] || hash_bad=1
     done <<< "$rows"

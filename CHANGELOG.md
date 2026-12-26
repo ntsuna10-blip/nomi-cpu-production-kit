@@ -1,5 +1,10 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：未修改畫面也要核對幾何 / Check frame geometry as well as pixel hashes
+- 相同原始位元組和時間戳不代表畫面相同：平色畫格 32×16 與 16×32 的雜湊可以完全一樣；相同大小但不同像素長寬比也一樣。現在局部畫面比對同時核對 FFmpeg 回報的解碼尺寸與像素長寬比，既有時間戳、雜湊和 TSV 欄位不變。Linux FFmpeg 7.1.6 的三組平色合成素材實測：相同畫面通過，尺寸或像素長寬比不同均拒絕。不代表已完整感知畫面、色彩或聲音。
+- Identical decoded bytes and timestamps need not mean the same picture. A flat 32×16 frame and a flat 16×32 frame can have the same hash, as can different sample aspect ratios at the same frame size. The optional retained-frame comparison now checks the decoded dimensions and sample aspect ratio reported by FFmpeg, without changing its existing timestamp, hash or TSV fields. Three small synthetic flat-color fixtures in Linux FFmpeg 7.1.6 passed the same-frame case and rejected both geometry mismatches. This does not establish complete visual, color or audio equivalence.
+
+
 ## 2026-12-26：只把已檢查的內容寫入同步目錄 / Write only the checked snapshot
 - 接續前項修復：原檔若在掃描後改變，不能先把未檢查內容放進同步目錄的暫存檔，再靠雜湊攔住。現在直接用同一份已掃描、計算雜湊及核對實際大小的位元組寫入唯一暫存檔；保留原有衝突保護、讀回驗證及失敗清理。這是已讀快照，而非宣稱原檔從未變動。本機 Windows PowerShell 以合成臨時檔驗證；不代表另一台 Windows 電腦完整打包與還原已實測。
 - Follow-up: a source could change after scanning, so writing it again into a synchronized folder before checking its hash was not safe. Only the same checked byte snapshot is now written to a unique, exclusively created temporary file, with its actual size checked; conflict handling, read-back verification and cleanup remain. This is a coherent snapshot, not a guarantee that the live source never changed. Tested using synthetic temporary files in native Windows PowerShell, not a complete transfer-and-restore on another PC.
