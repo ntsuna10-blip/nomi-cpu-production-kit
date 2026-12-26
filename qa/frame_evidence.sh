@@ -93,3 +93,26 @@ video_frame_hashes() {
   [[ -n "$out" ]] || { printf 'No decoded frames from %s in source PTS window [%s, %s)\n' "$src" "$start" "$end" >&2; return 2; }
   printf '%s\n' "$out"
 }
+# Seconds the final matched frame lasts inside [start, start+duration), given its
+# relative PTS from video_frame_hashes: until the next packet PTS or, for the last
+# picture, its packet duration, clipped to the window. Prints "unknown" if the
+# source does not provide enough timing; never guesses from the frame rate.
+video_final_duration() {
+  local src=$1 start=$2 dur=$3 rel=$4 packets
+  packets=$("$FP" -v error -select_streams v:0 -show_entries packet=pts_time,duration_time,flags -of csv=p=0 "$src") || return $?
+  printf '%s\n' "$packets" | awk -F, -v start="$start" -v dur="$dur" -v rel="$rel" '
+    BEGIN{at=start+rel;end=start+dur;eps=0.000002}
+    {sub(/\r$/,"")}
+    $3 ~ /D/ {next}
+    $1=="N/A" {missing=1}
+    $1 ~ /^-?[0-9]+([.][0-9]+)?$/ {
+      d=$1-at
+      if(d>=-eps&&d<=eps){found=1;if($2 ~ /^[0-9]+([.][0-9]+)?$/&&$2+0>0)len=$2+0}
+      else if(d>eps&&(!has_next||$1+0<nxt)){nxt=$1+0;has_next=1}
+    }
+    END{
+      if(!found||missing||(!has_next&&!len)){print "unknown";exit}
+      stop=has_next?nxt:at+len;if(stop>end)stop=end
+      printf "%.6f\n",stop-at
+    }'
+}

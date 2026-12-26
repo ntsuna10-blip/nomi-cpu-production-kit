@@ -2,10 +2,11 @@
 # Per-shot clip QA (read-only, CPU-only). Method inspired by the "check first/middle/last frame" practice of ai-video-replica
 # (hiwise/qm-muse-skill, MIT); no code copied.
 # usage: bash clip_qa.sh <clips_dir> <new_or_empty_out_dir> [shots_tsv: id<TAB>target_frames] [frame_refs_tsv: clip_id<TAB>original<TAB>original_start<TAB>clip_start<TAB>duration]
-#   per clip: ffprobe spec | ffmpeg scdet in-shot cut (each clip should be ONE shot; a hit = reference leak / jump) |
+#   per clip: ffprobe spec | ffmpeg scdet scene change (a hit needs review: it may be a leak, jump, intended cut or fast motion) |
 #   first/mid/last frames strip (judge end state, props, costume continuity by eye)
 #   frame_refs_tsv (optional): compare decoded-frame SHA-256 of unmodified regions against their original clips;
-#   differing decoded dimensions/SAR or hashes fail with exit 2 even if PTS and full decode are clean.
+#   differing decoded dimensions/SAR, hashes or final-frame duration fail with exit 2 even if PTS and full decode are clean;
+#   an unknown final-frame duration also exits 2, reported as not verified rather than as a mismatch.
 set -euo pipefail
 (( $# >= 2 && $# <= 4 )) || { echo "usage: bash clip_qa.sh <clips_dir> <new_or_empty_out_dir> [shots_tsv] [frame_refs_tsv]" >&2; exit 2; }
 C="$1"; O="$2"; M="${3:-}"; R="${4:-}"
@@ -33,7 +34,7 @@ contents=$(ls -A -- "$O")
 (set -o noclobber; echo -e "clip\tw\th\tfps\tframes_target\tseconds\tincut_time\tincut_score\tfirst_requested_pts\tfirst_actual_pts\tmid_requested_pts\tmid_actual_pts\tlast_requested_pts\tlast_actual_pts" > "$O/qa.tsv") ||
   { echo "clip_qa: output already claimed; choose a new or empty directory" >&2; exit 2; }
 if [ -n "$R" ]; then
-  (set -o noclobber; printf 'clip\toriginal\toriginal_start\tclip_start\tduration\toriginal_frames\tclip_frames\tresult\toriginal_mismatch_pts\tclip_mismatch_pts\toriginal_hash\tclip_hash\n' > "$O/frame_hash.tsv") ||
+  (set -o noclobber; printf 'clip\toriginal\toriginal_start\tclip_start\tduration\toriginal_frames\tclip_frames\tresult\toriginal_mismatch_pts\tclip_mismatch_pts\toriginal_hash\tclip_hash\toriginal_final_duration\tclip_final_duration\n' > "$O/frame_hash.tsv") ||
     { echo "clip_qa: output already claimed; choose a new or empty directory" >&2; exit 2; }
 fi
 frames=$(mktemp -d "$O/.clip-frames.XXXXXX")
@@ -89,7 +90,19 @@ for f in "$@"; do
       if [ "$ogeom" != "$cgeom" ]; then
         printf 'FRAME GEOMETRY MISMATCH: %s original=%s clip=%s\n' "$id" "$ogeom" "$cgeom" >&2
       fi
-      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$rorig" "$ros" "$rcs" "$rdur" "$no" "$nc" "$result" "$ompts" "$cmpts" "$ohash" "$chash" >> "$O/frame_hash.tsv"
+      # PTS spacing fixes every earlier frame duration; only the final one needs its own check.
+      ofd=-; cfd=-
+      if [ "$result" = PASS ]; then
+        last=$(tail -n 1 "$frames/ref.hash" | cut -f1)
+        ofd=$(video_final_duration "$rorig" "$ros" "$rdur" "$last") ||
+          { rc=$?; printf 'clip_qa: final frame duration probe failed for %s from %s\n' "$id" "$rorig" >&2; exit "$rc"; }
+        cfd=$(video_final_duration "$f" "$rcs" "$rdur" "$last") ||
+          { rc=$?; printf 'clip_qa: final frame duration probe failed for %s (%s)\n' "$id" "$f" >&2; exit "$rc"; }
+        # 3 us covers ffprobe's microsecond rounding.
+        if [ "$ofd" = unknown ] || [ "$cfd" = unknown ]; then result=UNKNOWN_DURATION
+        elif ! awk -v a="$ofd" -v b="$cfd" 'BEGIN{d=a-b;exit !(d<=0.000003&&d>=-0.000003)}'; then result=FAIL_DURATION; fi
+      fi
+      printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$rorig" "$ros" "$rcs" "$rdur" "$no" "$nc" "$result" "$ompts" "$cmpts" "$ohash" "$chash" "$ofd" "$cfd" >> "$O/frame_hash.tsv"
       [ "$result" = PASS ] || hash_bad=1
     done <<< "$rows"
   fi
@@ -99,8 +112,10 @@ if command -v column >/dev/null 2>&1; then
 else
   cat "$O/qa.tsv"
 fi
-awk -F'\t' 'NR>1 && $7!="-"{print "IN-SHOT CUT: "$1" at "$7"s score "$8" -> regenerate or trim before it"}' "$O/qa.tsv"
+awk -F'\t' 'NR>1 && $7!="-"{print "REVIEW SCENE CHANGE: "$1" at "$7"s score "$8}' "$O/qa.tsv"
 if [ -n "$R" ]; then
-  awk -F'\t' 'NR>1 && $8=="FAIL"{print "FRAME HASH MISMATCH: "$1" original="$2" original_start="$3" clip_start="$4" duration="$5" frames="$6"/"$7" original_offset_pts="$9" clip_offset_pts="$10" original_hash="$11" clip_hash="$12}' "$O/frame_hash.tsv"
+  awk -F'\t' 'NR>1 && $8=="FAIL"{print "FRAME HASH MISMATCH: "$1" original="$2" original_start="$3" clip_start="$4" duration="$5" frames="$6"/"$7" original_offset_pts="$9" clip_offset_pts="$10" original_hash="$11" clip_hash="$12}
+    NR>1 && $8=="FAIL_DURATION"{print "FINAL FRAME DURATION MISMATCH: "$1" original="$2" original_start="$3" clip_start="$4" original_seconds="$13" clip_seconds="$14}
+    NR>1 && $8=="UNKNOWN_DURATION"{print "FINAL FRAME DURATION NOT VERIFIED: "$1" original="$2" original_start="$3" clip_start="$4" original_seconds="$13" clip_seconds="$14}' "$O/frame_hash.tsv"
   [ "$hash_bad" -eq 0 ] || exit 2
 fi
