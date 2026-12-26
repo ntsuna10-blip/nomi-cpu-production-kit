@@ -125,4 +125,4 @@ Then follow the printed TODO list, copy your assets back without replacing resto
 
 This is a general version of the recovery script we wrote for our own workspace, with the private parts removed. Thank you to the authors, maintainers and contributors of PowerShell, Git, winget and ComfyUI. Their work gives us something worth moving and the means to move it. None of their code is included here, and the MIT license covers only the scripts and guide in this folder.
 
-宏達（Hongda）｜NOMI，與 AI 協作完成 / made in collaboration with AI.
+宏達（Hongda）｜個人 AI 製片工作流，與 AI 協作完成 / personal AI filmmaking workflow, made in collaboration with AI.

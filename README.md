@@ -1,12 +1,12 @@
-# NOMI CPU Production Kit
+# Personal AI Film CPU Kit
 
 [繁體中文](README.zh-TW.md) | [Technical notes](TECHNICAL.md) | [Picking up a ComfyUI job after a disconnect](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
 
 When you make short films with AI, the graphics card is often busy with the next shot. There is still plenty to do while you wait: check the clips that just finished, make a bit of sound, prepare some snow or light to lay over the picture.
 
-These are small tools we kept from making NOMI shorts. They run on the CPU and leave the graphics card alone. We hope they save you some repeated checking and redoing too.
+These are small tools from the personal AI short-film workflow of Hongda. They run on the CPU and leave the graphics card alone. We hope they save you some repeated checking and redoing too.
 
-This is v0.1.0, an experimental release. Plenty is still untested, and we say so below.
+This is v0.1.1, an experimental release. Plenty is still untested, and we say so below.
 
 ## What it can help with
 
@@ -48,7 +48,7 @@ The first line makes a few test clips. The second checks them and puts the resul
 
 The code is under the MIT license. You may use, change and share it, including commercially, as long as you keep the license notice.
 
-The license covers the code only. NOMI films, screenplays, characters, artwork, music, footage, audio and brand, published or not, are **not** covered by MIT, and those assets are not in this repository. Other people's tools keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The license covers the code only. Films, screenplays, characters, artwork, music, footage, audio and third-party brands and software are **not** included. This independent personal integration is not the official NOMI software, its developer, or an official representative. NOMI is a third-party software name; the historical contributor wording in the license refers only to contributors to this repository, and does not assert ownership of that software or name. Other people's tools keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Thank you
 
@@ -65,4 +65,4 @@ These small tools exist because many people spent years building things and chos
 
 Thank you to every author, maintainer and contributor. That work is theirs. We only built a few small things we needed on top of it.
 
-Creative lead: Hongda (宏達) · NOMI, made in collaboration with AI.
+Personal film workflow and toolkit: Hongda (宏達), made in collaboration with AI.

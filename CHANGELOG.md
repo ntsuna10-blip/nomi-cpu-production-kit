@@ -1,5 +1,11 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：個人 AI 製片 CPU 工具包 v0.1.1（實驗版） / Personal AI Film CPU Kit v0.1.1 (experimental)
+- 更正專案歸屬：這是宏達的個人製片工作流及整合工具，而非第三方 NOMI 官方軟體或官方代表。保留既有歷史、原授權聲明及上游致謝。
+- Clarify attribution: the personal filmmaking workflow and integration tools of Hongda, not official third-party NOMI software or its representative. Existing history, license notice and upstream credits are retained.
+- 本版包含下列已記錄的 CPU 檢查、可攜部署及恢復改進；各自實測範圍見技術說明，不代表已完成全片生成或新機部署。
+- Includes the CPU checks, portability, and recovery improvements recorded below. See the technical notes for actual test scope; no complete film-generation or new-machine deployment is claimed.
+
 ## 2026-12-26：拒絕中途幾何改變造成的假相同 / Reject silently normalized frame geometry
 - 影片中途改變解析度時，FFmpeg 的 framehash 輸出可能固定為第一格尺寸，讓不同畫面幾何得到相同雜湊。現在從同次解碼在輸出轉換前逐格核對幾何，若尺寸／像素長寬比不符或證據不完整即拒絕；原時間戳、雜湊、雙欄 helper 與 12 欄 TSV 不變。Antigravity 的 Ubuntu FFmpeg 6.1.1 與獨立 Linux FFmpeg 7.1.6 微型合成素材驗證，固定相同及未變更子區間通過，變尺寸、尺寸差異及 SAR 差異拒絕。這是保守技術檢查，不是完整影片藝術判斷。
 - Mid-stream resolution changes can be silently normalized by framehash to the first output frame size. The geometry option now checks each decoded frame before output conversion in the same decode and rejects missing or mismatching geometry evidence. The existing timestamps, hashes, two-column helper and twelve-column TSV stay intact. Synthetic CPU fixtures on Antigravity Ubuntu FFmpeg 6.1.1 and independently on Linux FFmpeg 7.1.6 cover fixed matching frames, static subwindows, dynamic dimensions, size and SAR mismatches. This is a conservative technical check, not artistic acceptance.

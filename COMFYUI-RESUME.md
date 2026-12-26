@@ -72,4 +72,4 @@ One more practical point about source records: a readable file and matching hash
 
 Thank you to the creators, developers and community of ComfyUI. The queue, history and workflow features were already there; we just learned to use them with care. The [official server-route documentation](https://docs.comfy.org/development/comfyui-server/comms_routes) is the reference for the endpoints above. No ComfyUI code, models or film assets are included. This note is shared under the repository's MIT license.
 
-林宏達｜NOMI，與 AI 協作完成 / made in collaboration with AI.
+林宏達｜個人 AI 製片工作流，與 AI 協作完成 / personal AI filmmaking workflow, made in collaboration with AI.
