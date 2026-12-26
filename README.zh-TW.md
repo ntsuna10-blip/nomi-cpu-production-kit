@@ -33,7 +33,7 @@ bash qa/clip_qa.sh samples qa_out
 
 ## 使用前請先知道
 
-- 我們在一台 Windows 11 電腦上測過；Linux 搭配 FFmpeg 7.1.6 也實測了範例鏡頭檢查，不必額外安裝 `column`。其他 Linux 檢查涵蓋 OCR 缺依賴與同名檔案處理（使用審閱替身）、合成脈衝尾音、看圖 shell 錯誤回報、Blender 無效參數退出，以及合成訊號的聲畫保留，不代表完整流程。看圖工具目前只支援 Windows；macOS 和 WSL 尚未驗證。
+- 我們在一台 Windows 11 電腦上測過；Linux 搭配 FFmpeg 7.1.6 也實測了範例鏡頭檢查，不必額外安裝 `column`。其他 Linux 檢查涵蓋 OCR 缺依賴與同名檔案處理（使用審閱替身）、合成脈衝尾音、看圖 shell 錯誤回報、Blender 無效參數退出，以及合成訊號的聲畫保留，不代表完整流程。看圖工具只在 Windows 跑過真模型；Linux 現在可用原生 PowerShell 7 與 llama.cpp，但只用替身檢查過。macOS 和 WSL 尚未驗證。
 - 看圖的 AI 會看錯，太小或太遠的東西尤其容易誤報。它適合幫你挑出要多看一眼的畫面，好不好還是要由你決定。
 - 不用顯示卡，但還是會用到 CPU 和記憶體。本機看圖實測最多用掉約 5.4 GB 記憶體。
 - 合成的聲音好不好聽，請用自己的耳朵判斷。

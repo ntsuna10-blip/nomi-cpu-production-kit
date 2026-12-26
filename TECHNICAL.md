@@ -24,9 +24,13 @@ blender -b --factory-startup -t 8 --python-exit-code 1 --python fx/particle_fx.p
 ffmpeg -framerate 24 -i out_fx/snow_swirl_%04d.png -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le snow_swirl.mov
 # clip QA on rights-free samples
 bash examples/make_sample_clips.sh samples && bash qa/clip_qa.sh samples qa_out
-# local VLM - Windows only (Git Bash + pwsh 7 on PATH, llama.cpp CPU build, official Qwen3-VL-4B-Instruct Q4_K_M + mmproj Q8_0)
+# local VLM - Windows (Git Bash + pwsh 7 on PATH, llama.cpp CPU build, official Qwen3-VL-4B-Instruct Q4_K_M + mmproj Q8_0)
 export LLAMA_MTMD_CLI='C:\path\to\llama-mtmd-cli.exe' QWEN3VL_DIR='C:\path\to\Qwen3-VL-4B-Instruct-GGUF'
 bash qa/vlm_sweep.sh samples vlm_out 6
+# Linux: same sweep with already installed native pwsh 7 + llama.cpp CPU build (real inference untested); set PW=/path/to/pwsh if not on PATH
+export LLAMA_MTMD_CLI=/path/to/llama-mtmd-cli QWEN3VL_DIR=/path/to/Qwen3-VL-4B-Instruct-GGUF
+bash qa/vlm_sweep.sh samples vlm_out 6
+bash qa/vlm_sweep_check.sh   # Linux route/failure check with mocks; no PowerShell, model or inference
 # incremental code review (needs `ocr` on PATH, git >= 2.41); review_out must be NEW or EMPTY (never deleted or emptied)
 bash qa/ocr_review.sh review_out old/file.py=new/file.py
 ```
@@ -86,7 +90,7 @@ This was exercised with Blender 4.3.2 Cycles CPU and two existing technical came
 |---|---|---|
 | musicbox_synth, particle_fx, ocr_review | Windows 11 + Git Bash (bash scripts), Python 3.11, Blender 5.3; Linux partial checks: synthetic pulse, Blender 4.3.2 invalid-argument exit, Git review pairs with delegate stand-in | Full Linux workflows, macOS, WSL |
 | clip_qa, make_sample_clips | Windows 11 + Git Bash; Linux (FFmpeg 7.1.6, sample clips without `column`, 2026-12-25) | macOS, WSL |
-| vlm_frame, vlm_sweep | Windows 11 + Git Bash + PowerShell 7 | Linux, macOS, WSL (`vlm_sweep.sh` needs `cygpath` and stops elsewhere) |
+| vlm_frame, vlm_sweep | Windows 11 + Git Bash + PowerShell 7 | Real PowerShell/model run on Linux or WSL (Linux paths and failures checked with mocks only); macOS (`vlm_sweep.sh` stops) |
 
 - Windows 11, Ryzen 7 7700, 64 GB RAM, RTX 5070 12 GB. The GPU is not used by any tool here.
 - Git Bash 2.56, PowerShell 7, Python 3.11.18 (numpy 2.4.6, scipy 1.17.1, soundfile 0.14.0), FFmpeg n9.0.2, Blender 5.3, llama.cpp b13656 (CPU x64), open-code-review v1.15.1.
@@ -101,7 +105,7 @@ This was exercised with Blender 4.3.2 Cycles CPU and two existing technical came
 - VLM answers are screening hints, not a verdict. Small or distant subjects produce false flags; a human must review any FLAG. A model's text output is not "watching" the film. A sweep needs a new or empty output directory; missing frames, failed inference and incomplete answers are errors, never a pass. Linux shell failure paths were exercised with stand-ins, not actual model inference.
 - No listening test is implied for the synthesized audio. A synthetic pulse verified the once-only tail correction, not the whole track. Judge it by ear.
 - Without `-c 4096`, llama.cpp may size the KV cache to the model's training length and use 25–30 GB of RAM.
-- `vlm_frame.ps1` and `vlm_sweep.sh` are **Windows-only** as tested (PowerShell 7 `ProcessStartInfo.ArgumentList`, `cygpath`, Windows model paths). Only the Qwen3-VL **4B** size was tested.
+- `vlm_frame.ps1` and `vlm_sweep.sh` have run a real model **only on Windows** (`cygpath`, Windows model paths). Without `cygpath`, the sweep accepts only Linux with native `pwsh`, `llama-mtmd-cli` and POSIX paths, and checks the executables and 4B model files before writing. Inside WSL use native Linux builds: Windows `.exe` tools are refused, because they would also need translated model paths and environment variables forwarded through `WSLENV`. Only the Qwen3-VL **4B** size was tested.
 - `ocr_review.sh` checks Git and OCR dependencies before writing, and only writes into a new or empty output directory. It refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything. The missing-OCR retry was exercised on Linux, not a complete review.
 
 ## Optional local director model (separate from the CPU kit)
@@ -135,7 +139,7 @@ Actual synthetic checks on 2026-12-26: a Traditional Chinese two-line dialogue, 
 |---|---|---|
 | 八音盒、Blender 特效、程式審閱 | Windows 11、Git Bash、Python 3.11、Blender 5.3；Linux 部分驗證：合成脈衝、Blender 4.3.2 錯誤退出、真 Git 差異及審閱替身 | Linux 完整流程、macOS、WSL |
 | 鏡頭檢查、範例影片 | Windows 11、Git Bash；Linux（FFmpeg 7.1.6，無 `column`，2026-12-25） | macOS、WSL |
-| 本機看圖 | Windows 11、Git Bash、PowerShell 7，只測過 Qwen3-VL 4B | Linux、macOS、WSL。`vlm_sweep.sh` 需要 `cygpath`，找不到就會停下來 |
+| 本機看圖 | Windows 11、Git Bash、PowerShell 7，只測過 Qwen3-VL 4B | Linux、WSL 的真 PowerShell 與模型（Linux 路徑與失敗處理只用替身檢查）；WSL 請用原生 Linux 版，不接受 Windows `.exe`；macOS 會停下來 |
 
 **實測速度：**
 
