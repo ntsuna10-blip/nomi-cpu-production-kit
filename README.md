@@ -2,9 +2,11 @@
 
 [繁體中文](README.zh-TW.md) | [Technical notes](TECHNICAL.md) | [Picking up a ComfyUI job after a disconnect](COMFYUI-RESUME.md) | [Move to a new PC](portable/README.md)
 
-When you make short films with AI, the graphics card is often busy with the next shot. There is still plenty to do while you wait: check the clips that just finished, make a bit of sound, prepare some snow or light to lay over the picture.
+**今天誰顧店 (Who's Minding the Shop?)** is a personal AI-native film studio: a little place where AI minds the shop.
 
-These are small tools from the personal AI short-film workflow of Hongda. They run on the CPU and leave the graphics card alone. We hope they save you some repeated checking and redoing too.
+I care most about telling good stories, making characters feel alive, finding surprising ways to put images and sound together, and enjoying the act of creation. I set the direction and make important artistic decisions; ChatGPT, as the AI lead director, coordinates autonomous production work and chooses among different models, creative specialties, and local or cloud computing resources as the work needs them. This is the creative idea and direction behind the studio, not a claim that every part of the process is already fully autonomous.
+
+These small CPU tools are one shareable part of the studio. When the graphics card is busy with the next shot, there is still plenty to do: check clips that just finished, make a bit of sound, or prepare snow and light to lay over the picture. We hope they save you some repeated checking and redoing too.
 
 This is v0.1.1, an experimental release. Plenty is still untested, and we say so below.
 
