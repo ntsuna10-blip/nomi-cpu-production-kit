@@ -86,7 +86,30 @@ This was exercised with Blender 4.3.2 Cycles CPU and two existing technical came
 - `vlm_frame.ps1` and `vlm_sweep.sh` are **Windows-only** as tested (PowerShell 7 `ProcessStartInfo.ArgumentList`, `cygpath`, Windows model paths). Only the Qwen3-VL **4B** size was tested.
 - `ocr_review.sh` checks Git and OCR dependencies before writing, and only writes into a new or empty output directory. It refuses roots, drive roots, `.`/`..` and any folder that contains its inputs. It never deletes anything. The missing-OCR retry was exercised on Linux, not a complete review.
 
+## Optional local director model (separate from the CPU kit)
+
+We ran [Basalt 0.11.0](https://github.com/jesdga95/basalt/releases/tag/v0.11.0) with nokeep's [Qwen4-35B-A3B-Unbound v2.0 NVFP4 / IQ4_NL PLE](https://huggingface.co/nokeepai/Qwen4-35B-A3B-Unbound-Basalt) on Windows with a single 12 GiB NVIDIA Blackwell GPU and 64 GB system RAM. This is an optional **GPU-assisted** tool, not a CPU-kit dependency or a replacement for complete audiovisual review. No runtime or weights are bundled here.
+
+- Follow the [native installation guide](https://github.com/jesdga95/basalt/blob/v0.11.0/docs/install.md). Download the official Windows x64 release archive, verify its SHA-256, then extract it. Its verified SHA-256 is `9858b53058cb57808cb44b49049cc90360767dee3efe430eceeefa06fdb1db65`. Inside the extracted package, use an existing compatible Python 3.12–3.14 installation and `uv sync --locked`. The existing CUDA 13 cuBLAS and FFmpeg 9 shared DLL directories can be added to this process's PATH; no driver or Toolkit reinstall is necessary when those libraries already work.
+- Get only `Qwen4-35B-A3B-Unbound-NVFP4.basalt`, `basalt_IQ4_NL.json` and `SHA256SUMS.txt` from the model repository. Check the complete 34,384,265,959-byte pack with `Get-FileHash -Algorithm SHA256` against its published value: `68ac06616b077ab8672b28d4c258fc2a2562acf55e62c54cfa10f2e6d1c8c2b8`. Retain upstream license and NOTICE requirements.
+- Adapt the supplied model config to a real local path. The tested settings were `kv: "int8"`, `max-context: 32768`, `vision: "dynamic"`, `max-running: 1`, `idle-unload: 300`, and in the engine section `ram-reserve-mib: 12288`, `ple-io: "ram"`, `spec: 4`. These are one working configuration, not requirements or performance guarantees. Set the server host to `127.0.0.1` and use an available local port (8080 in the example). Do not expose an unauthenticated model or management interface to your LAN; keep tool execution and independent safety/approval checks outside the model.
+- Native commands from the extracted package folder:
+
+```powershell
+.\bin\basalt.exe config check .\basalt_config.json
+.\bin\basalt.exe doctor --config .\basalt_config.json
+.\bin\basalt.exe serve --config .\basalt_config.json
+# With the config on localhost:8080, in another local shell:
+Invoke-RestMethod http://127.0.0.1:8080/health
+```
+
+Wait for the actual loaded state, then test the required language, a small lawful image, and a harmless read-only tool call with a result returned to the model. Native `/v1/unload` is available to release resources without modifying other services (use the configured alias in the request). Only retire an old model or its dependencies after the real client handover, and preserve shared tooling.
+
+Actual synthetic checks on 2026-12-26: a Traditional Chinese two-line dialogue, the shape/colour of a red circle and blue square, a structured tool-call round trip, and a client smoke request all returned correctly. For the 36-token dialogue, the engine reported 108.6 tokens/s and 10 of 48 draft tokens accepted; this is one short request, not a comparative benchmark. GPU usage was about 10.7 GiB loaded and under 0.5 GiB after unloading; available system RAM rose from about 18 GiB to 49 GiB. Host memory commit and GPU memory are distinct. The runtime reported that its 10.73 GiB embedding table could be paged rather than locked under the existing Windows process integrity settings; we left those settings unchanged. The runtime also refused its default cache directory; resolving the documented writable cache location for the process fixed startup without weakening permissions. These checks do not establish general model quality, long-video understanding, full-scene continuity or artistic acceptance.
+
 ## 中文重點
+
+- 另有選用的本機導演模型 Basalt 0.11.0：RTX 5070 12GB 已實測單模型中文、微型 Vision、唯讀工具往返及推測解碼。保留原生 localhost 與獨立安全邊界，不把小圖辨識或短文字速度當成電影觀影能力；這不是 CPU 工具套件的必要依賴。官方安裝、完整權重雜湊與已驗證限制見上一節。
 
 **測試環境（2026-12-23）：** Windows 11、Ryzen 7 7700、64 GB 記憶體。電腦裡有 RTX 5070，但這些工具都沒有用到它。軟體版本請看上面的英文清單。
 
