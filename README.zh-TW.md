@@ -2,42 +2,21 @@
 
 [English](README.md) | [技術說明](TECHNICAL.md) | [ComfyUI 斷線了怎麼接回來](COMFYUI-RESUME.md#繁體中文) | [搬到新電腦](portable/README.md#繁體中文)
 
-**今天誰顧店**，一間由 AI 顧店的電影工作室。（Who's Minding the Shop?）
+**今天誰顧店（Who's Minding the Shop?）** 是我的個人 AI 原生電影工作室。我喜歡日常生活遇見不可能的事，讓人物有自己的想法、自然地交流，讓動作、畫面與聲音一起把故事說好。
 
-這間「店」是我的個人 AI 原生電影工作室。我最在意的是說好故事、讓人物有生命力、找出令人驚喜的聲畫表現，以及享受創作本身。我負責故事方向與重要藝術決策，ChatGPT 擔任 AI 總導演，依作品需要動態組織不同模型、生成專長及本機與雲端算力，自主進行製片工作。這是目前的創作理念與發展方向，不代表每個環節已經完全自主運作。
+我負責創作方向及重要藝術決策，由 ChatGPT 擔任 AI 總導演與製片統籌。我希望 AI 能像創作者一樣自由探索，而不只是照表操作。技術是為了讓電影更好看，不是藝術的限制。
 
-這個公開庫是工作室中可分享的一小部分。做 AI 短片時，顯示卡常常忙著算下一個鏡頭；等待的時候，還可以先檢查剛算好的片段、做一點聲音，或準備要疊上去的雪花和光點。希望這些 CPU 小工具也能替你省下一些重複檢查和重做的時間。
+這個公開庫分享製片過程中發展的獨立開源 CPU 小工具：檢查生成的影片、退修時保留已完成的畫面、製作簡單聲音與特效，以及接回中斷的工作。顯示卡忙著製作下一鏡時，也能用 CPU 處理這些工作。你不需要整套私人製片系統，就能從下方範例開始使用。
 
-目前是 v0.1.1 實驗版，還有不少沒測過的地方，下面會老實寫清楚。
+目前發布的版本為 v0.1.1 實驗版，已實測功能與限制請見技術說明。
 
 ## 這套小工具在整體製片中的位置
 
-我想發展的是一套個人 AI 原生自主電影製作體系，而不是再做一條固定流程，或取代剪輯軟體。ChatGPT 擔任總導演與製片統籌，理解故事、人物、表演、視聽語言與藝術意圖，依實際需求選擇模型、委派獨立工作、使用工具、判斷成果並修復真正的缺陷。通用推理模型、影音理解模型，以及專門生成圖像、影片、語音、音效與音樂的模型，各自提供不同能力。合適的地方直接使用原生 CLI 或 API；GUI、工作台仍然是方便人類操作與介入的可選介面。這是能力組織，不是固定製片順序。
+有時一張意外出色的畫面、一個自然的表演或一段聲音，就能讓故事變得更好。我們探索不同候選，保留真正優秀的結果，只修必要的缺陷。角色生命力、動態流暢度與完整有聲觀影，比模型名稱或分數更重要。故事、美術、動鏡、聲音與剪輯是可以互相啟發的能力，不是固定的線性流程。
 
-我的本機是 RTX 5070（12GB 顯存）、Ryzen 7 7700、64GB RAM。本機適合處理私人素材、低延遲操作，資源允許時也能保留有復用價值的常駐模型，但硬體限制仍然存在。我也使用現有 ChatGPT／Codex、Claude、Gemini／Antigravity 訂閱與合法免費資源實際提供的不同雲端環境。API 是模型呼叫，不一定提供獨立電腦；雲端代理與 Notebook 的運算能力、配額、網路、儲存及生命週期也不相同。Colab 的高顯存 GPU 僅是有需要時的候選，不能保證取得，也不是本庫已實測的能力。
+本機與雲端互補：能直接使用成熟原生工具與 API 就使用；相容權重、條件及中間成果盡量復用，同一模型集中處理相容工作，生成期間準備下一批素材。中斷時依真實任務及成果決定是否需要重做。只有確實能提升藝術品質及有效產能，才投入更大的模型、更高精度或不同運算環境。雲端硬體供應與額度依實際狀態，不保證取得。
 
-底層工程方向是依實際需求選擇運算階段與粒度：盡量復用相容的模型權重、中間成果，按原生能力適時駐留、預取與釋放資源，只重新處理真正受到變更影響的畫面、聲音或剪輯區段。成熟工具已有的能力優先使用，不另造管理平台。目的是讓更多智慧投入故事、人物與聲畫藝術，而不是宣稱已量測的加速或成本改善。
-
-整套個人製片體系還有不對外公開的現役整合與探索項目。本庫只是其中獨立、可合法公開的 CPU 工具子集；已實測功能及限制以本文下方和技術說明為準。不包含完整導演、私人製片體系、GPU 生成流程、完整雲端代理整合、模型或私人素材。上述發展方向不代表均已落地或驗證，也不能用此版本證明 GPU 生成品質、完整影片藝術驗收、新電腦實際部署或端到端成本與速度提升。
-
-## 《AI 是怎麼拍電影的？》首季技術索引
-
-更新：2026-12-26。首季規劃中，影集尚未發布。以下十二個主題連到現有公開實例、工具或原作者文件，方便按需查讀，不是固定製片流程，也不代表 CPU 工具包已實作整套工作室。
-
-| 主題 | 從哪裡開始、目前的證據界線 |
-|---|---|
-| 01｜AI 總導演與創作決策 | **公開實例：** [《最後一顆星》製作紀錄](examples/last-star-production.md)。實際選材、重剪的例子，不代表全程已自主。 |
-| 02｜在 12GB 顯存內工作 | **發展方向：** [Basalt 原作者設定文件](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md)、[Diffusers 記憶體最佳化](https://huggingface.co/docs/diffusers/optimization/memory)。量化與卸載各有取捨，不是本庫的 GPU 實測。 |
-| 03｜按任務與品質選擇模型、精度 | **發展方向：** [Diffusers 量化指南](https://huggingface.co/docs/diffusers/quantization/overview)。依成果品質、任務及實際硬體選擇，不以模型越大越好。 |
-| 04｜分階段 H3 與聲畫共同潛空間 | **上游發展方向：** [MiniMax H3 原作者](https://github.com/MiniMax-AI/MiniMax-H3)、[Tela 原生 CLI](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)。上游模組和原生參數須依版本使用；本庫不是 H3 引擎，此 GPU 路線未在本庫驗證。 |
-| 05｜滾動預取與減少資料搬運 | **發展方向：** [Hugging Face Hub 快取](https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache)、[Diffusers 記憶體指南](https://huggingface.co/docs/diffusers/optimization/memory)。復用相容資料、避免無效傳輸，尚無整體加速量測。 |
-| 06｜本機與雲端協同 | **方向及資源限制：** [Google Colab 資源 FAQ](https://research.google.com/colaboratory/faq.html)。模型 API 與獨立 VM 不同，CU、硬體供應、時間限制及網路須按實際狀態判斷，不保證取得雲端 GPU。 |
-| 07｜模型駐留與相容批次 | **發展方向：** [ComfyUI 原生伺服器 API](https://github.com/Comfy-Org/docs/blob/main/development/comfyui-server/comms_routes.mdx)。復用相容駐留資源及原生佇列、歷史狀態；跨數十集規模尚未實測。 |
-| 08｜局部退修與保留未修改畫面 | **可復用 CPU 工具：** [保留畫格核對](TECHNICAL.md#checking-a-retained-picture-after-a-cut-or-concatenation)。原始像素雜湊、PTS、解碼幾何是有限技術證據，不代表全片一致。 |
-| 09｜主動發現異常與根因修復 | **可復用 CPU 實例：** [更新紀錄](CHANGELOG.md)、[鏡頭檢查限制](TECHNICAL.md#known-limitations)。不要讓 FFmpeg 解碼失敗誤報成功；檢查不能代替全部觀影。 |
-| 10｜模型與工具委派 | **可復用 CPU 實例：** [技術說明中的本機 VLM sweep](TECHNICAL.md#what-each-tool-does)。Windows 真模型已測，Linux 路徑只以替身測試；本庫不包含通用代理調度器。 |
-| 11｜原生工具與中斷安全接續 | **可復用筆記與工具：** [ComfyUI 斷線續作](COMFYUI-RESUME.md#繁體中文)、[可攜工具](portable/README.md#繁體中文)。重送前先核對實際狀態；另一台新電腦完整搬遷尚未實測。 |
-| 12｜聲畫融合與完整觀影 | **公開實例及可復用 CPU 工具：** [《最後一顆星》](examples/last-star-production.md)、[聲音與保留畫面說明](TECHNICAL.md#keeping-a-finished-shot-while-fixing-its-sound-or-effects)。音訊對齊與八音盒工具是創作輔助，仍需用耳朵與完整觀影判斷作品。 |
+這些是整體工作室的創作方式與持續開發方向，並非本庫已全部實作的功能。本庫不提供完整製片系統、模型、私人劇本、影像素材或憑證。NOMI 是第三方軟體，本庫是獨立個人開源工具，並非 NOMI 官方產品。實際測試及限制以技術說明為準。
 
 ## 它可以幫你什麼
 
@@ -74,6 +53,25 @@ bash qa/clip_qa.sh samples qa_out
 ## 我們做的片
 
 [《最後一顆星》](https://youtube.com/shorts/8C7kJkRnIMw)是一支聖誕短片。我們把[製作過程](examples/last-star-production.md)也寫了下來，包括用了哪些工具、哪些片段沒有用上，還有剪完才發現故事需要多一點時間的那次重剪。
+
+## 《AI 是怎麼拍電影的？》首季技術索引
+
+更新：2026-12-26。首季規劃中，影集尚未發布。以下十二個主題連到現有公開實例、工具或原作者文件，方便按需查讀，不是固定製片流程，也不代表 CPU 工具包已實作整套工作室。
+
+| 主題 | 從哪裡開始、目前的證據界線 |
+|---|---|
+| 01｜AI 總導演與創作決策 | **公開實例：** [《最後一顆星》製作紀錄](examples/last-star-production.md)。實際選材、重剪的例子，不代表全程已自主。 |
+| 02｜在 12GB 顯存內工作 | **發展方向：** [Basalt 原作者設定文件](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md)、[Diffusers 記憶體最佳化](https://huggingface.co/docs/diffusers/optimization/memory)。量化與卸載各有取捨，不是本庫的 GPU 實測。 |
+| 03｜按任務與品質選擇模型、精度 | **發展方向：** [Diffusers 量化指南](https://huggingface.co/docs/diffusers/quantization/overview)。依成果品質、任務及實際硬體選擇，不以模型越大越好。 |
+| 04｜分階段 H3 與聲畫共同潛空間 | **上游發展方向：** [MiniMax H3 原作者](https://github.com/MiniMax-AI/MiniMax-H3)、[Tela 原生 CLI](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)。上游模組和原生參數須依版本使用；本庫不是 H3 引擎，此 GPU 路線未在本庫驗證。 |
+| 05｜滾動預取與減少資料搬運 | **發展方向：** [Hugging Face Hub 快取](https://huggingface.co/docs/huggingface_hub/en/guides/manage-cache)、[Diffusers 記憶體指南](https://huggingface.co/docs/diffusers/optimization/memory)。復用相容資料、避免無效傳輸，尚無整體加速量測。 |
+| 06｜本機與雲端協同 | **方向及資源限制：** [Google Colab 資源 FAQ](https://research.google.com/colaboratory/faq.html)。模型 API 與獨立 VM 不同，CU、硬體供應、時間限制及網路須按實際狀態判斷，不保證取得雲端 GPU。 |
+| 07｜模型駐留與相容批次 | **發展方向：** [ComfyUI 原生伺服器 API](https://github.com/Comfy-Org/docs/blob/main/development/comfyui-server/comms_routes.mdx)。復用相容駐留資源及原生佇列、歷史狀態；跨數十集規模尚未實測。 |
+| 08｜局部退修與保留未修改畫面 | **可復用 CPU 工具：** [保留畫格核對](TECHNICAL.md#checking-a-retained-picture-after-a-cut-or-concatenation)。原始像素雜湊、PTS、解碼幾何是有限技術證據，不代表全片一致。 |
+| 09｜主動發現異常與根因修復 | **可復用 CPU 實例：** [更新紀錄](CHANGELOG.md)、[鏡頭檢查限制](TECHNICAL.md#known-limitations)。不要讓 FFmpeg 解碼失敗誤報成功；檢查不能代替全部觀影。 |
+| 10｜模型與工具委派 | **可復用 CPU 實例：** [技術說明中的本機 VLM sweep](TECHNICAL.md#what-each-tool-does)。Windows 真模型已測，Linux 路徑只以替身測試；本庫不包含通用代理調度器。 |
+| 11｜原生工具與中斷安全接續 | **可復用筆記與工具：** [ComfyUI 斷線續作](COMFYUI-RESUME.md#繁體中文)、[可攜工具](portable/README.md#繁體中文)。重送前先核對實際狀態；另一台新電腦完整搬遷尚未實測。 |
+| 12｜聲畫融合與完整觀影 | **公開實例及可復用 CPU 工具：** [《最後一顆星》](examples/last-star-production.md)、[聲音與保留畫面說明](TECHNICAL.md#keeping-a-finished-shot-while-fixing-its-sound-or-effects)。音訊對齊與八音盒工具是創作輔助，仍需用耳朵與完整觀影判斷作品。 |
 
 ## 可以怎麼使用
 
