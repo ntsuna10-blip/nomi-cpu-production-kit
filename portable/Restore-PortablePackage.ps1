@@ -134,7 +134,18 @@ if($total){
 }
 if($m.resume){
  if(@(List $m.inFlight).Count){$ready=$false;Say "RESUME $(@(List $m.inFlight).Count) job(s) were in flight on the old machine. Collect them there first; do not submit them again."}
- if($ready -and (Test-Path -LiteralPath (Join-Path $Root $marker))){Say "RESUME checks passed. Make sure the old machine is not running the same work, then run it yourself: $(([string]$m.resume.command).Replace('{ROOT}',$Root))"}
+ # A marker alone does not prove that the restored project is complete or unchanged.
+ if($bad.Count -or @(List $m.conflicts).Count -or !$marker -or $steps.Count){$ready=$false}
+ if($ready){
+  foreach($i in $items){
+   $p=Join-Path $Root $i.path
+   $expected=if($i.newSha){$i.newSha}else{$i.sha256}
+   if(!(Test-Path -LiteralPath $p -PathType Leaf) -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ine $expected){
+    $ready=$false;Say "RESUME target file missing or changed: $($i.path)";break
+   }
+  }
+ }
+ if($ready){Say "RESUME checks passed. Make sure the old machine is not running the same work, then run it yourself: $(([string]$m.resume.command).Replace('{ROOT}',$Root))"}
  else{Say 'RESUME withheld until files, runtime, models and assets are all in place (assets need -VerifyAssets).'}
 }
 

@@ -1,5 +1,9 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：還原後核對檔案再續跑 / Verify restored files before resuming
+- 換電腦後不再只靠第一個檔案存在就顯示續跑指令。還原包驗證失敗、打包衝突、缺少工具，或目標檔案遺失、雜湊不符時，先保留待處理狀態。已移動路徑的檔案比對轉換後的雜湊。Linux 上以原生 PowerShell 7.7.1 執行續跑判斷區段，使用臨時實檔驗證九種情況；未重驗完整 Windows 新機還原。
+- The restore tool no longer prints the resume command just because the first file exists. It checks package validity and conflicts, missing tools, and restored file hashes (including remapped files). The resume decision was tested with real temporary files in PowerShell 7.7.1 on Linux; a full Windows restore on another PC remains untested.
+
 ## 2026-12-26：保留未改鏡頭，先確認必要依賴 / Verify retained frames and check native dependencies
 - 可選來源區間表讓鏡頭檢查比較解碼像素 SHA-256 及相對指定起點的逐格時間戳。原生 FFmpeg 合成反例證明錯誤 H.264 參數組即使解碼成功仍會變色；相同像素但起點偏移也能檢出。原本的抽格檢查不受影響。
 - 看圖批次在寫任何輸出前檢查實際 FFmpeg、ffprobe、PowerShell 與 Python 入口；缺件先停止，補齊後可沿用原本空目錄。Linux 原生 FFmpeg 與 PowerShell/cygpath 替身驗過；不聲稱已重驗 Windows 真 VLM。
