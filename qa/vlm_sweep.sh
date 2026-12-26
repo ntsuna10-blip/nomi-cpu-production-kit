@@ -9,13 +9,17 @@ if (( $# < 2 || $# > 3 )); then echo "usage: bash vlm_sweep.sh <clips_dir> <new_
 C="$1"; O="$2"; T="${3:-6}"; W=$(cd "$(dirname "$0")" && pwd)
 clips=("$C"/*.mp4)
 (( ${#clips[@]} )) || { echo "vlm_sweep: no .mp4 inputs in $C" >&2; exit 2; }
+FF=${FF:-ffmpeg}; FP=${FP:-ffprobe}
+PW=${PW:-pwsh}
+# Check the actual native entry points before creating any partial evidence.
+for dep in "$FF" "$FP" "$PW" python; do
+  command -v "$dep" >/dev/null 2>&1 || { echo "vlm_sweep: dependency not found: $dep; install/configure it before retrying" >&2; exit 2; }
+done
+source "$W/frame_evidence.sh"
 mkdir -p "$O"
 shopt -s dotglob
 contents=("$O"/*)
 (( ${#contents[@]} == 0 )) || { echo "vlm_sweep: choose a new or empty output directory (previous evidence preserved)" >&2; exit 2; }
-FF=${FF:-ffmpeg}; FP=${FP:-ffprobe}
-PW=${PW:-pwsh}
-source "$W/frame_evidence.sh"
 P=${VLM_PROMPT:-'You are checking one frame from a film for production defects. Answer ONLY compact JSON with keys: "reference_sheet" (true if the frame is a character turnaround/model sheet: one character in several views side by side on a plain studio background), "text_or_watermark" (true if any readable text, logo or watermark is visible), "scene" (max 12 words).'}
 for f in "${clips[@]}"; do
   b=$(basename "$f" .mp4)

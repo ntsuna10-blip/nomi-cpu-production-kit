@@ -10,8 +10,8 @@ Specs, commands, tested versions and measurements for the tools in this kit. If 
 |---|---|
 | `audio/musicbox_synth.py` | Physically-motivated music-box synth (comb-tine modes, pin click, wooden body, governor flutter). Also renders a **varispeed "unwind"** (pitch and tempo sink together to a stop), a **spin-up**, a church-style **bell** and a **wind-up key ratchet**. No samples and no models. Default tune: *Stille Nacht* (public domain). |
 | `fx/particle_fx.py` | Blender (Cycles, **CPU**) procedural RGBA passes, 24 fps, 960×544: `snow_swirl`, `gold_vortex`, `glitter_burst`, `light_ring`. Writes 16-bit PNG frames; the ffmpeg command below turns them into ProRes 4444 with alpha. `light_ring` stops at 72 frames. |
-| `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. The TSV reports the first detected cut per clip; a filter failure stops the check instead of reporting no cut. The strip uses actual first/middle/last video timestamps, not total container duration. Choose a new or empty output directory; the script refuses to overwrite previous or partial evidence. |
-| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (nearest video packet timestamps to 50% and 96% of its timestamp span), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Nothing leaves the machine. |
+| `qa/clip_qa.sh` | Per-clip QA: ffprobe spec, **ffmpeg `scdet` in-shot cut detection** (an extra cut inside a one-shot clip usually means a reference image leaked or the clip jumps), and first/middle/last frame strips. The TSV reports the first detected cut per clip; a filter failure stops the check instead of reporting no cut. The strip uses actual first/middle/last video timestamps, not total container duration. Choose a new or empty output directory; the script refuses to overwrite previous or partial evidence. Optionally supply a TSV of corresponding unchanged source and output windows to compare decoded frame hashes and relative PTS. |
+| `qa/vlm_frame.ps1`, `qa/vlm_sweep.sh` | Local frame understanding with the official **Qwen3-VL-4B GGUF + llama.cpp on CPU** (`-ngl 0`, `-c 4096`). `vlm_sweep.sh` samples two frames per `.mp4` (nearest video packet timestamps to 50% and 96% of its timestamp span), not the whole clip. Flags reference sheets and on-screen text or watermarks; set `VLM_PROMPT` to ask your own continuity question. Required native FFmpeg, ffprobe, PowerShell and Python entry points are checked before creating evidence. Nothing leaves the machine. |
 | `qa/ocr_review.sh` | Incremental **Open Code Review** in delegation mode (no extra API key) for files that are not under git. It builds a throwaway baseline/candidate repo and returns the diff plus rule groups for your coding agent to review. If candidate basenames collide (including case-only differences), input-order directories keep all diffs separate. Matching uses Bash's native scoped case-insensitive comparison rather than Bash 4-only lowercasing syntax; tested with Bash 5.2 in compatibility mode, not a separate Bash 3.2 installation. |
 | `portable/` | **Workspace recovery package** (Windows): packs allowlisted scripts and workflows with a SHA-256 manifest, then plans and restores them on another PC. Models and media are indexed, never copied. See the [guide](portable/README.md). Not yet deployed on a separate new PC. |
 
@@ -31,6 +31,24 @@ bash qa/vlm_sweep.sh samples vlm_out 6
 bash qa/ocr_review.sh review_out old/file.py=new/file.py
 ```
 When compositing a particle pass, overlay it with alpha and add a blurred copy as glow. Do not `blend=screen` a yuva stream directly; it shifts colours to magenta.
+
+### Checking a retained picture after a cut or concatenation
+
+A clean decoder exit and matching timestamps do not guarantee identical pixels. If a cut is meant to preserve a particular video interval, list the matching source and output windows explicitly (no header; fields separated by a tab):
+
+```text
+clip_id<TAB>original<TAB>original_start<TAB>clip_start<TAB>duration
+```
+
+Here `clip_id` is the output clip's basename without `.mp4`; the starts and duration are seconds in each video's original PTS timebase. For example, a two-second unchanged interval beginning at source PTS 0 and output PTS 2:
+
+```bash
+printf 'cut	%s	0	2	2
+' /path/to/original.mp4 > frame_refs.tsv
+bash qa/clip_qa.sh clips new_qa_out "" frame_refs.tsv
+```
+
+The optional check produces `frame_hash.tsv` and returns 2 for mismatching frame counts, relative timestamps or SHA-256 of decoded video frames. Omitting it retains the existing QA behavior. It is for regions expected to be pixel-identical, not intentional re-encoding, compositing or artistic changes. Timestamps are reported relative to the requested start, at microsecond precision; they are not reset to the first frame. It neither compares audio nor replaces real viewing. Windows FFmpeg 9 synthetic H.264 parameter-set mismatch passed ordinary full decode but failed the new check; identical remux and compatible concat passed. A same-pixel timestamp and VFR counterexample also failed. On Linux FFmpeg 7.1.6, 12/12 identical synthetic frames passed; changed color failed, and a 20.020 ms offset remained visible to the native frame hash helper.
 
 ### Keeping a finished shot while fixing its sound or effects
 

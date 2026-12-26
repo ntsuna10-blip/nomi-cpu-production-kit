@@ -1,5 +1,10 @@
 # 更新紀錄 / Changelog
 
+## 2026-12-26：保留未改鏡頭，先確認必要依賴 / Verify retained frames and check native dependencies
+- 可選來源區間表讓鏡頭檢查比較解碼像素 SHA-256 及相對指定起點的逐格時間戳。原生 FFmpeg 合成反例證明錯誤 H.264 參數組即使解碼成功仍會變色；相同像素但起點偏移也能檢出。原本的抽格檢查不受影響。
+- 看圖批次在寫任何輸出前檢查實際 FFmpeg、ffprobe、PowerShell 與 Python 入口；缺件先停止，補齊後可沿用原本空目錄。Linux 原生 FFmpeg 與 PowerShell/cygpath 替身驗過；不聲稱已重驗 Windows 真 VLM。
+- Optional retained-region checks compare decoded-frame hashes and relative presentation timestamps; they catch silent picture changes and timing shifts. Tested with synthetic signals, not an artistic film review. The VLM sweep now checks native executable entry points before creating evidence, so missing dependencies no longer leave partial runs. Real Windows VLM inference was not re-tested.
+
 ## 2026-12-26：保留原生看圖失敗診斷 / Preserve native VLM failure diagnostics
 - 看圖程式失敗時，原生 stderr 不再遺失，原樣留在當輪本機 JSON 紀錄，不混入模型回答。成功回覆格式不變。Linux 使用真 PowerShell 7.7.1 和可控替身實測原生錯誤碼 17、整批 rc2；正常仍 rc0。
 - A failed native VLM call now retains stderr separately from the model answer in the local receipt. Successful JSON is unchanged. Tested with real PowerShell and a deterministic stand-in, including the existing FFmpeg sweep. Windows model inference remains unverified; raw error logs may contain local paths and should remain private.
